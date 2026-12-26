@@ -1,0 +1,127 @@
+/* The generated-image viewer: a strip of the chat's pictures down the left,
+   the chosen one large beside it. Semantic tokens only. */
+.image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  background: color-mix(in srgb, var(--app-background) 52%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: image-viewer-in 140ms var(--ease-standard) both;
+}
+@keyframes image-viewer-in { from { opacity: 0; } to { opacity: 1; } }
+
+.image-viewer-strip {
+  display: flex;
+  width: 92px;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--chat-hairline);
+  background: color-mix(in srgb, var(--app-background) 82%, transparent);
+  padding: 14px 13px;
+  scrollbar-width: none;
+}
+.image-viewer-thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 9px;
+  background: var(--chat-code-bg);
+  padding: 6px;
+  opacity: 0.62;
+  transition: opacity 120ms var(--ease-standard), border-color 120ms var(--ease-standard);
+}
+.image-viewer-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.image-viewer-thumb:hover { opacity: 1; }
+.image-viewer-thumb[aria-current="true"] { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.image-viewer-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.image-viewer-main { position: relative; display: flex; min-width: 0; flex: 1; flex-direction: column; }
+
+.image-viewer-bar { display: flex; min-height: 52px; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 0 14px 0 20px; }
+.image-viewer-title { display: flex; min-width: 0; align-items: baseline; gap: 10px; }
+.image-viewer-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: 13.5px; font-weight: 550; }
+.image-viewer-meta { flex: none; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.image-viewer-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.image-viewer-button {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 8px;
+  padding: 0 11px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  transition: background-color 120ms var(--ease-standard), color 120ms var(--ease-standard);
+}
+.image-viewer-button.is-icon { width: 30px; justify-content: center; padding: 0; }
+.image-viewer-button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.image-viewer-button:focus-visible, .image-viewer-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.image-viewer-stage { display: grid; min-height: 0; flex: 1; place-items: center; padding: 8px 72px 20px; }
+/* A see-through picture sits on a faint checker, so its edges can be judged. */
+.image-viewer-picture {
+  max-width: 100%;
+  max-height: 100%;
+  min-width: min(100%, 320px);
+  border-radius: 10px;
+  object-fit: contain;
+  background-color: var(--chat-code-bg);
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--text-muted) 9%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--text-muted) 9%, transparent) 75%),
+    linear-gradient(45deg, color-mix(in srgb, var(--text-muted) 9%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--text-muted) 9%, transparent) 75%);
+  background-position: 0 0, 10px 10px;
+  background-size: 20px 20px;
+  animation: image-viewer-picture-in 180ms var(--ease-standard) both;
+}
+@keyframes image-viewer-picture-in { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+.image-viewer-note { color: var(--text-muted); font-size: 13px; }
+
+.image-viewer-step {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-rest) 70%, transparent);
+  color: var(--text-secondary);
+  transform: translateY(-50%);
+  transition: background-color 120ms var(--ease-standard), color 120ms var(--ease-standard);
+}
+.image-viewer-step:hover { background: var(--surface-hover); color: var(--text-primary); }
+.image-viewer-step.is-previous { left: 18px; }
+.image-viewer-step.is-next { right: 18px; }
+
+.image-viewer-caption {
+  flex: none;
+  max-width: 760px;
+  margin: 0 auto 18px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-background) 84%, transparent);
+  padding: 8px 14px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 19px;
+  text-align: center;
+}
+.image-viewer-caption span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+@media (max-width: 560px) {
+  .image-viewer-strip { width: 64px; padding: 10px 8px; }
+  .image-viewer-thumb { width: 46px; height: 46px; padding: 4px; }
+  .image-viewer-stage { padding-inline: 16px; }
+  .image-viewer-step { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer, .image-viewer-picture { animation: none; }
+}

@@ -1,0 +1,21 @@
+import { build } from "esbuild";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync, execFileSync } from "node:child_process";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const practical = process.argv.includes("--practical") || process.argv.includes("--search-strategies") || process.argv.includes("--filters");
+const entry = process.argv.includes("--filters") ? "filterProbe.ts" : process.argv.includes("--search-strategies") ? "searchProbe.ts" : practical ? "practicalProbe.ts" : "liveProbe.ts";
+const bundled = await build({absWorkingDir: root, entryPoints: [join(root, "src/tools/devforum", entry)], bundle: true, platform: "node", target: "node22", format: "cjs", write: false});
+const dir = mkdtempSync(join(tmpdir(), "wright-devforum-probe-"));
+const script = join(dir, "probe.cjs");
+writeFileSync(script, bundled.outputFiles[0].contents);
+const packaged = process.argv.includes("--packaged");
+const triple = packaged ? execFileSync("rustc", ["--print", "host-tuple"], {encoding: "utf8"}).trim() : "";
+const runtime = packaged ? join(root, "app", "src-tauri", "binaries", `wright-host-${triple}${process.platform === "win32" ? ".exe" : ""}`) : process.execPath;
+console.log(`Testing ${packaged ? "packaged" : "development"} Node runtime with bundled DevForum client.`);
+const result = spawnSync(runtime, ["--", script, ...process.argv.slice(2).filter(arg => arg !== "--packaged"), ...(practical ? [`--report-dir=${join(root, "docs")}`] : [])], {cwd: dir, stdio: "inherit", windowsHide: true, timeout: practical ? 600_000 : 150_000});
+if (result.error) console.error(result.error.message);
+process.exitCode = result.status ?? 1;

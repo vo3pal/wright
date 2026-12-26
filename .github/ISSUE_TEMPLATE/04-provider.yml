@@ -1,0 +1,45 @@
+name: Provider issue
+description: Report sign-in, model selection, or response problems with an AI provider.
+title: "[Provider] "
+body:
+  - type: markdown
+    attributes:
+      value: Never include API keys, sign-in links, tokens, cookies, account emails, or complete logs. This issue is public.
+  - type: input
+    id: version
+    attributes:
+      label: Wright version and Windows version
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Provider, model, and CLI version if applicable
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How do you connect?
+      options:
+        - Sign in through Wright
+        - Signed-in CLI
+        - API key
+        - Custom endpoint
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce and expected result
+      description: Does this also happen in a fresh chat with a simple prompt?
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Actual result or redacted error message
+      description: Include the error code if available. Remove provider and account identifiers.
+    validations:
+      required: true

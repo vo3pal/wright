@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a new capability or an improvement to an existing workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to build or do?
+      description: Give an example of where you get stuck today. Leave out private project details.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: How should Wright help?
+      description: Describe the result you want, including any actions Wright should ask about first.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or alternatives you've tried

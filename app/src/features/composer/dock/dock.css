@@ -1,0 +1,144 @@
+/* What sits on the composer, in three layers.
+   - The pill (goal, changes) floats above everything; it is styled in base.css and not touched here.
+   - The shelf holds the passive rows (tasks, playtest, queued messages, a command's note) and tucks
+     behind whatever is below it.
+   - The backing surrounds the composer only while a run is paused for the user: a question or an approval.
+   A new thing near the composer joins one of these; it never brings a tray of its own. */
+
+/* ── Shelf ─────────────────────────────────────────────────────────────── */
+.composer-shelf {
+  /* Five rows and the top of a sixth, so more below is plain to see. */
+  max-height: 190px;
+  overflow-y: auto;
+  margin: 0 12px -10px;
+  padding: 0 0 10px;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 60%, transparent);
+  border-radius: 12px 12px 0 0;
+  background: color-mix(in srgb, var(--composer-bg) 90%, var(--text-muted));
+}
+.composer-shelf:empty { display: none; }
+.composer-shelf > * + *,
+.shelf-queue > * + * { border-top: 1px solid var(--chat-hairline); }
+.shelf-row { display: flex; width: 100%; min-height: 30px; align-items: center; gap: 8px; padding: 3px 6px 3px 12px; color: var(--composer-text-secondary); font-size: 12.5px; line-height: 17px; text-align: left; }
+button.shelf-row { cursor: pointer; transition: background 140ms var(--ease-standard); }
+button.shelf-row:hover { background: color-mix(in srgb, var(--composer-text) 5%, transparent); }
+button.shelf-row:focus-visible { outline: 1px solid var(--composer-focus); outline-offset: -2px; border-radius: 8px; }
+.shelf-icon { display: grid; flex: 0 0 16px; height: 16px; place-items: center; color: var(--composer-placeholder); }
+.shelf-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--composer-text); }
+.shelf-text.is-wrapping { padding: 3px 0; overflow-wrap: anywhere; white-space: normal; }
+.shelf-text.is-failed { color: var(--fail); }
+.shelf-meta { flex: none; padding-right: 6px; color: var(--composer-placeholder); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.shelf-action { display: inline-flex; height: 24px; flex: 0 0 auto; align-items: center; gap: 5px; border-radius: 6px; padding: 0 7px; color: var(--composer-text-secondary); white-space: nowrap; transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard); }
+.shelf-action:hover:not(:disabled) { background: color-mix(in srgb, var(--composer-text) 8%, transparent); color: var(--composer-text); }
+.shelf-action:disabled { opacity: .45; cursor: default; }
+.shelf-row .shelf-icon-action { width: 24px; height: 24px; }
+.shelf-note { padding: 0 12px 6px 36px; color: var(--composer-placeholder); font-size: 11.5px; line-height: 15px; }
+.shelf-note.text-fail { color: var(--fail); }
+@container composer (max-width: 399px) {
+  .shelf-action > span { display: none; }
+}
+@media (pointer: coarse) {
+  .shelf-row { min-height: 44px; }
+  .shelf-action, .shelf-row .shelf-icon-action { height: 36px; min-width: 36px; justify-content: center; }
+}
+
+/* ── Backing ───────────────────────────────────────────────────────────── */
+/* It grows outward by 6px on every side, so the composer keeps its place and its width. */
+.composer-dock { position: relative; z-index: 1; }
+.composer-dock::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6px;
+  border-radius: 22px;
+  background: var(--composer-dock-bg);
+  box-shadow: 0 0 0 1px var(--composer-dock-border), 0 10px 30px rgb(0 0 0 / .2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+.composer-dock:has(> .dock-prompt) { margin-top: 6px; }
+.composer-dock:has(> .dock-prompt)::before { opacity: 1; }
+.composer-dock:has(> .dock-prompt) > .composer-surface:not(.is-blocked) { border-color: color-mix(in srgb, var(--composer-border) 62%, transparent); }
+
+.dock-prompt { position: relative; padding: 0 0 6px; animation: dock-prompt-in var(--duration-fast) var(--ease-standard) both; }
+.dock-prompt + .dock-prompt { margin-top: 2px; border-top: 1px solid color-mix(in srgb, var(--composer-dock-border) 80%, transparent); padding-top: 4px; }
+@keyframes dock-prompt-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dock-prompt { animation: none; }
+  .composer-dock::before { transition: none; }
+}
+
+/* Small controls shared by every prompt in the backing. */
+.dock-quiet-button { display: inline-flex; height: 26px; align-items: center; border-radius: 7px; padding: 0 8px; color: var(--composer-placeholder); font-size: 12.5px; line-height: 17px; transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard); }
+.dock-quiet-button:hover:not(:disabled) { background: color-mix(in srgb, var(--composer-text) 7%, transparent); color: var(--composer-text); }
+.dock-icon-button { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 7px; color: var(--composer-placeholder); transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard); }
+.dock-icon-button:hover:not(:disabled) { background: color-mix(in srgb, var(--composer-text) 7%, transparent); color: var(--composer-text); }
+.dock-primary-button { display: inline-flex; height: 28px; align-items: center; gap: 6px; border-radius: 8px; background: var(--composer-send-bg); padding: 0 12px; color: var(--composer-send-fg); font-size: 12.5px; font-weight: 500; line-height: 17px; transition: opacity 140ms var(--ease-standard); }
+.dock-primary-button:hover:not(:disabled) { opacity: .88; }
+.dock-quiet-button:disabled, .dock-icon-button:disabled, .dock-primary-button:disabled { opacity: .45; cursor: default; }
+.dock-prompt :focus-visible { outline: 1px solid var(--composer-focus); outline-offset: 1px; }
+
+/* ── A question (ask_user) ─────────────────────────────────────────────── */
+/* Text starts where the composer's text starts: its 1px edge plus 16px. */
+
+.dock-question-head { display: flex; align-items: flex-start; gap: 10px; padding: 8px 5px 0 17px; }
+.dock-question-text { min-width: 0; flex: 1; margin: 0; padding: 3px 0; color: var(--composer-text); font-size: 14px; font-weight: 550; line-height: 20px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.dock-question.is-collapsed { padding-bottom: 8px; }
+.dock-question.is-collapsed .dock-question-head { padding-top: 4px; }
+.dock-question.is-collapsed .dock-question-text { -webkit-line-clamp: 1; color: var(--composer-text-secondary); font-weight: 500; }
+.dock-question-tools { display: flex; flex: none; align-items: center; gap: 6px; }
+.dock-question-pager { display: flex; align-items: center; gap: 1px; }
+.dock-icon-button.is-small { width: 22px; }
+.dock-question-count { padding: 0 2px; color: var(--composer-placeholder); font-size: 12.5px; line-height: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A short window keeps the message box on screen: the options scroll instead of pushing it off. */
+.dock-options { display: flex; max-height: min(46dvh, 340px); flex-direction: column; overflow-y: auto; padding: 4px 5px 0; }
+.dock-option { display: flex; width: 100%; min-height: 36px; align-items: flex-start; border-radius: 10px; padding: 8px 10px 8px 12px; color: var(--composer-text); font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; transition: background 120ms var(--ease-standard), opacity 140ms var(--ease-standard); }
+.dock-option:hover:not(:disabled), .dock-option.is-highlighted { background: color-mix(in srgb, var(--composer-text) 6%, transparent); }
+.dock-option.is-picked { background: color-mix(in srgb, var(--composer-text) 8%, transparent); }
+.dock-option:disabled { cursor: default; }
+.dock-question.is-sending .dock-option:not(.is-picked) { opacity: .45; }
+.dock-option-key { flex: 0 0 16px; color: var(--composer-placeholder); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dock-option-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.dock-option-label { overflow-wrap: anywhere; }
+.dock-option-detail { color: var(--composer-placeholder); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.dock-option-mark { display: grid; width: 20px; height: 20px; flex: none; place-items: center; color: var(--accent); }
+.dock-option.is-highlighted .dock-option-key, .dock-option.is-picked .dock-option-key { color: var(--composer-text); }
+
+.dock-question-foot { display: flex; align-items: center; gap: 8px; padding: 6px 7px 2px 17px; }
+.dock-question-hint { min-width: 0; flex: 1; overflow: hidden; color: var(--composer-placeholder); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.dock-question-typed { margin: 0; padding: 4px 17px 0; color: var(--composer-text-secondary); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.dock-question-typed > span { color: var(--composer-placeholder); }
+.dock-prompt-error { margin: 0; padding: 4px 17px 0; color: var(--fail); font-size: 12px; line-height: 17px; }
+@media (pointer: coarse) {
+  .dock-option { min-height: 44px; padding-block: 12px; }
+  .dock-quiet-button, .dock-icon-button { height: 36px; min-width: 36px; }
+}
+
+/* ── The record a question leaves in the transcript ────────────────────── */
+/* Settled, it reads like the user's own message: the same tinted block, as wide as the one the turn opens with. */
+.question-record { display: flex; min-width: 0; flex-direction: column; gap: 10px; margin: 0 -14px; border-radius: var(--radius-lg, 8px); background: var(--color-surface); padding: 10px 14px; }
+.question-record dt { color: var(--text-secondary); font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+.question-record dd { margin: 2px 0 0; color: var(--text-primary); font-size: 15px; line-height: 23px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.question-record dd.is-quiet { color: var(--text-muted); font-size: 14px; line-height: 21px; }
+
+/* ── An approval (a tool call waiting for the user) ────────────────────── */
+.dock-approval-head { padding: 9px 12px 0 17px; }
+.dock-approval-eyebrow { display: flex; align-items: center; gap: 6px; color: var(--composer-placeholder); font-size: 12px; line-height: 16px; }
+.dock-approval.is-irreversible .dock-approval-eyebrow { color: var(--warn); }
+.dock-approval-title { margin: 3px 0 0; color: var(--composer-text); font-size: 14px; font-weight: 550; line-height: 20px; overflow-wrap: anywhere; }
+.dock-approval-detail { margin: 2px 0 0; color: var(--composer-text-secondary); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.dock-approval-preview { margin: 9px 5px 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--composer-dock-border) 85%, transparent); border-radius: 10px; background: var(--chat-code-bg); }
+.dock-approval-preview pre { max-height: min(30dvh, 208px); margin: 0; overflow-x: clip; overflow-y: auto; padding: 9px 12px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A prompt is prose, not code: it wraps and reads in the interface font. */
+.dock-approval-preview.is-prose pre { color: var(--composer-text-secondary); font-family: inherit; font-size: 12.5px; line-height: 19px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.dock-approval-preview.is-prose pre code { font-family: inherit; }
+.dock-approval-truncated { margin: 0; padding: 0 12px 8px; color: var(--composer-placeholder); font-size: 11.5px; }
+.dock-approval-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 4px 17px; }
+.dock-button { display: inline-flex; height: 28px; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--composer-border) 80%, transparent); border-radius: 8px; padding: 0 11px; color: var(--composer-text-secondary); font-size: 12.5px; line-height: 17px; transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard); }
+.dock-button:hover:not(:disabled) { background: color-mix(in srgb, var(--composer-text) 7%, transparent); color: var(--composer-text); }
+.dock-button:disabled { opacity: .45; cursor: default; }
+@media (pointer: coarse) {
+  .dock-button, .dock-primary-button { height: 40px; }
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">
+  <title>Control study: green return arrow</title>
+  <defs>
+    <path id="turn" d="M11 38L36 14Q38 12 39 15L40 26C67 22 89 39 86 68L84 78Q83 81 81 78C70 59 57 53 40 54L40 64Q40 67 37 65L11 44Q8 41 11 38Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#turn" transform="translate(-3 5)" fill="#040435" stroke="#040435" stroke-width="4.5" opacity=".18"/>
+    <use href="#turn" fill="#47C64E"/>
+    <path d="M11 39L36 16L38 28L31 29L18 43Z" fill="#90EB73"/>
+    <path d="M40 26Q67 22 80 42Q60 27 40 33Z" fill="#68D65D"/>
+    <path d="M10 41L36 57L36 48C60 43 74 52 85 74L83 79C68 57 57 53 40 54L40 65L37 65Z" fill="#019345"/>
+    <path d="M68 33Q89 44 85 72L83 76Q84 51 68 33Z" fill="#39B742"/>
+    <path d="M18 36L29 25L24 32Z" fill="#F4FDFF"/>
+    <use href="#turn" fill="none" stroke="#040435" stroke-width="4.5"/>
+  </g>
+</svg>

@@ -1,0 +1,58 @@
+# Dependencies and generated output (at any depth).
+node_modules/
+dist/
+build/
+!app/src-tauri/vendor/ort-sys/build/
+!app/src-tauri/vendor/ort-sys/build/**
+coverage/
+*.tsbuildinfo
+*.log
+logs/
+
+# Local credentials and environment overrides.
+.env
+.env.*
+!.env.example
+
+# Local agent state and nested worktrees.
+.agents/
+.claude/
+
+# Keep all documentation, planning notes, and screenshots local.
+docs/
+*.md
+
+# Generated Roblox plugin and sourcemap.
+Wright.rbxmx
+AIAgentBridge.rbxmx
+sourcemap.json
+
+# Tauri sidecars, Rust build output, and generated schemas.
+app/src-tauri/binaries/
+app/src-tauri/target/
+app/src-tauri/gen/
+
+# Development captures and diagnostics.
+diag-result.txt
+ink-ver.txt
+tsc-check.txt
+tsc2.txt
+scripts/repl-session-*.json
+scripts/session-*.json
+
+# Local editor and operating-system files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Bundled skills are Markdown that ships with the app.
+!skills/**/*.md
+!THIRD_PARTY_NOTICES.md
+!/README.md
+!/CHANGELOG.md
+!/CONTRIBUTING.md
+!/CODE_OF_CONDUCT.md
+!/SECURITY.md
+!/.github/PULL_REQUEST_TEMPLATE.md

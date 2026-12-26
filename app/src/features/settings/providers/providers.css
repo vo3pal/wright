@@ -1,0 +1,668 @@
+/*
+ * Providers.
+ *
+ * Built from the Settings tokens (--settings-card-bg, --settings-control-bg,
+ * --settings-recessed-bg, --settings-border, --settings-divider). Flat on
+ * purpose: bare marks, one line per connection, status as text, and a dialog
+ * for everything a connection needs.
+ */
+
+/* ── Mark & Status ───────────────────────────────────────────────────────── */
+.provider-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.provider-mark img { object-fit: contain; }
+
+.provider-status {
+  flex: 0 0 auto;
+  padding-inline: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.provider-status.is-active { color: var(--pass); }
+.provider-status.is-signin { color: var(--warn); }
+
+/* ── Notices ─────────────────────────────────────────────────────────────── */
+.provider-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.provider-notices:empty { display: none; }
+
+.provider-notice {
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  background: var(--settings-card-bg);
+  overflow-wrap: anywhere;
+}
+
+.provider-notice.is-warn {
+  border-color: color-mix(in srgb, var(--warn) 34%, transparent);
+  color: var(--warn);
+  background: var(--warn-tint);
+}
+
+.provider-notice.is-error {
+  border-color: color-mix(in srgb, var(--fail) 34%, transparent);
+  color: var(--fail);
+  background: var(--fail-tint);
+}
+
+/* ── Filter (page header) ────────────────────────────────────────────────── */
+.provider-search {
+  display: flex;
+  width: 220px;
+  height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 5px 0 9px;
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  background: var(--settings-recessed-bg);
+  color: var(--text-muted);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.provider-search:hover {
+  border-color: var(--settings-border-hover);
+}
+
+.provider-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  background: var(--settings-card-bg);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+  color: var(--text-secondary);
+}
+
+.provider-search input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 400;
+  outline: none;
+}
+
+.provider-search input::placeholder { color: var(--text-muted); }
+.provider-search input::-webkit-search-cancel-button { display: none; }
+
+.provider-search button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 5px;
+  color: var(--text-muted);
+}
+
+.provider-search button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+/* ── Provider List & Rows ────────────────────────────────────────────────── */
+.provider-list {
+  overflow: hidden;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-card-bg);
+}
+
+.provider-list > li + li {
+  border-top: 1px solid var(--settings-divider);
+}
+
+.provider-row,
+.provider-add,
+.provider-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(var(--settings-row-min-h, 56px) - 8px);
+  padding: 8px 12px 8px 16px;
+}
+
+.provider-row > .settings-btn + .settings-btn { margin-left: -4px; }
+
+.provider-row-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.provider-recommended {
+  border: 1px solid var(--settings-border);
+  border-radius: 5px;
+  padding: 0 5px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 450;
+  line-height: 15px;
+}
+
+.provider-add {
+  width: 100%;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 19px;
+  text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.provider-add:hover:not(:disabled) { background: var(--hover-wash); }
+.provider-add:disabled { opacity: 0.5; }
+
+.provider-add-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.provider-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ── Connection dialog ───────────────────────────────────────────────────── */
+/*
+ * The dialog is drawn on <body>, outside .settings-pane, so the surface tokens
+ * the controls inside it read are stated again here. Keep them equal to the
+ * ones at the top of settings.css. It sits on the same surface as the cards
+ * in the list behind it, not on the darker one dialogs use by default. The
+ * setup wizard draws the same forms outside Settings and needs the tokens too.
+ */
+.provider-dialog-surface,
+.onboarding-surface {
+  --settings-card-bg: color-mix(in srgb, var(--content-background) 74%, var(--surface-rest));
+  --settings-control-bg: var(--surface-rest);
+  --settings-recessed-bg: color-mix(in srgb, var(--app-background) 46%, var(--sidebar-background));
+  --settings-border: color-mix(in srgb, var(--border-strong) 44%, transparent);
+  --settings-border-hover: color-mix(in srgb, var(--border-strong) 72%, transparent);
+  --settings-divider: color-mix(in srgb, var(--border-strong) 26%, transparent);
+}
+
+.provider-dialog-surface { background: var(--settings-card-bg); }
+
+.provider-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+
+/* ── Connection form (ProviderForm.tsx) ──────────────────────────────────── */
+.provider-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.provider-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.provider-field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.provider-field-head label,
+.provider-field-head > span:first-child {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.provider-field-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.provider-field-hint svg { flex: 0 0 auto; }
+
+.provider-input {
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  padding: 0 11px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  background: var(--settings-recessed-bg);
+  outline: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.provider-input:hover:not(:disabled) {
+  border-color: var(--settings-border-hover);
+}
+
+.provider-input::placeholder { color: var(--text-muted); font-family: var(--font-ui); }
+
+.provider-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
+  background: var(--settings-control-bg);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.provider-input:disabled { opacity: 0.5; }
+
+.provider-key { position: relative; display: block; }
+.provider-key .provider-input { padding-right: 38px; }
+
+.provider-key-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.provider-key-toggle:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.provider-key-toggle:disabled { opacity: 0.35; }
+
+.provider-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.provider-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.provider-presets { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.provider-presets button,
+.provider-efforts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  border: 1px solid var(--settings-border);
+  border-radius: 999px;
+  padding: 0 9px;
+  background: var(--settings-control-bg);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.provider-presets button:hover:not(:disabled),
+.provider-efforts button:hover:not(:disabled) {
+  border-color: var(--settings-border-hover);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.provider-presets button[aria-pressed="true"],
+.provider-efforts button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.provider-presets button:disabled,
+.provider-efforts button:disabled { opacity: 0.5; }
+
+.provider-efforts { display: flex; flex-wrap: wrap; gap: 6px; }
+.provider-efforts button { height: 28px; }
+
+.provider-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.provider-signin > p:first-child {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 19px;
+}
+
+.provider-signin .provider-field-hint { margin-top: 0; }
+
+.provider-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--settings-border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: var(--settings-recessed-bg);
+}
+
+.provider-account span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.provider-account strong {
+  display: block;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-advanced {
+  border-top: 1px solid var(--settings-divider);
+  padding-top: 12px;
+}
+
+.provider-advanced summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.provider-advanced summary::-webkit-details-marker { display: none; }
+.provider-advanced summary:hover { color: var(--text-primary); }
+.provider-advanced summary svg { transition: transform var(--duration-fast) var(--ease-standard); }
+.provider-advanced[open] summary svg { transform: rotate(180deg); }
+
+.provider-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding-top: 14px;
+}
+
+.provider-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.provider-form-footer-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.provider-form-problem {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+/* ── Loading Skeleton ────────────────────────────────────────────────────── */
+.provider-skeleton { display: flex; flex-direction: column; gap: 24px; }
+
+.provider-skeleton-label {
+  display: block;
+  width: 96px;
+  height: 10px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  background: var(--surface-rest);
+}
+
+.provider-skeleton-row span {
+  border-radius: 5px;
+  background: var(--surface-rest);
+  animation: provider-skeleton 1.4s ease-in-out infinite;
+}
+
+.provider-skeleton-row span:nth-child(1) { width: 20px; height: 20px; }
+.provider-skeleton-row span:nth-child(2) { width: 34%; height: 11px; }
+.provider-skeleton-row span:nth-child(3) { width: 64px; height: 11px; margin-left: auto; }
+
+@keyframes provider-skeleton {
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .provider-skeleton-row span { animation: none; }
+}
+
+/* ── Program panel: Claude Code, Antigravity CLI (CliProviderPanel.tsx) ──── */
+.provider-command {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  padding: 8px 11px;
+  background: var(--settings-recessed-bg);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.provider-command-box {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  padding: 5px 6px 5px 11px;
+  background: var(--settings-recessed-bg);
+}
+
+.provider-command-prompt {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.provider-command-box code {
+  min-width: 0;
+  flex: 1;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.provider-command-copy {
+  display: inline-flex;
+  height: 26px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--settings-border);
+  border-radius: 6px;
+  padding: 0 9px;
+  background: var(--settings-control-bg);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+
+.provider-command-copy:hover {
+  border-color: var(--settings-border-hover);
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.provider-cli-status {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  border: 1px solid var(--settings-border);
+  border-radius: 10px;
+  background: var(--settings-recessed-bg);
+}
+
+.provider-cli-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.provider-cli-row + .provider-cli-row {
+  border-top: 1px solid var(--settings-divider);
+}
+
+.provider-cli-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.provider-cli-icon.is-done {
+  color: var(--pass);
+}
+
+.provider-cli-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.provider-cli-title strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-version-tag {
+  flex: 0 0 auto;
+  border: 1px solid var(--settings-border);
+  border-radius: 5px;
+  padding: 0 5px;
+  background: var(--settings-card-bg);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 16px;
+}
+
+.provider-cli-detail {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-cli-detail.is-warn { color: var(--warn); }
+.provider-cli-detail.is-accent { color: var(--text-secondary); }
+
+.provider-cli-refresh {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.provider-cli-refresh:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.provider-cli-refresh:disabled { opacity: 0.4; cursor: default; }

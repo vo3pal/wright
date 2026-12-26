@@ -1,0 +1,63 @@
+/* A generated image: the tile is drawn in glyphs while the picture is made
+   (GeneratedImage.tsx paints the canvas), and the picture resolves out of a
+   glyph drawing of itself, at the same size in the same place. */
+.image-gen { display: grid; gap: 8px; }
+
+.image-gen-tile {
+  --image-gen-height: 208px;
+  position: relative;
+  width: min(100%, calc(var(--image-gen-height) * var(--image-gen-ratio, 1)));
+  aspect-ratio: var(--image-gen-ratio, 1);
+  overflow: hidden;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 10px;
+  background: var(--chat-code-bg);
+}
+
+.image-gen-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-mono);
+}
+/* The glyph drawing of the picture gives way as the picture comes in over it. */
+.image-gen-tile.is-sketch .image-gen-canvas { animation: image-gen-sketch-out 1900ms var(--ease-standard) both; }
+@keyframes image-gen-sketch-out { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+
+.image-gen-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: zoom-in;
+}
+.image-gen-picture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 9px; }
+.image-gen-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* An icon has a see-through background, so it gets room; a picture fills the tile. */
+.image-gen-tile.is-icon .image-gen-picture img { padding: 18px; }
+.image-gen-tile.is-picture .image-gen-picture img { object-fit: cover; }
+/* The glyph drawing is held on its own first, then the picture comes into focus through it. */
+.image-gen-tile.is-sketch .image-gen-picture img { animation: image-gen-resolve 1900ms var(--ease-standard) both; }
+@keyframes image-gen-resolve {
+  0%, 40% { opacity: 0; filter: blur(6px) saturate(0.6); }
+  100% { opacity: 1; filter: none; }
+}
+.image-gen-tile.is-shown { transition: border-color 140ms var(--ease-standard); }
+.image-gen-tile.is-shown:hover { border-color: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+
+.image-gen-note { color: var(--text-muted); font-size: 12px; }
+.image-gen-error { padding-left: calc(var(--chat-icon-slot) + 8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .image-gen-tile.is-sketch .image-gen-canvas,
+  .image-gen-tile.is-sketch .image-gen-picture img { animation: none; }
+}
+
+/* Several pictures from one call sit side by side in smaller tiles. */
+.image-gen-set { display: flex; flex-wrap: wrap; gap: 8px; }
+.image-gen-set .image-gen-tile { --image-gen-height: 128px; flex: none; }
+.image-gen-set .image-gen-tile.is-icon .image-gen-picture img { padding: 12px; }

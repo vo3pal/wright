@@ -1,0 +1,249 @@
+/*
+ * First-run setup wizard (OnboardingWizard.tsx), laid out like a quick start:
+ *   a heading; the two steps as a list on the left and the current step's panel on the right;
+ *   one button centred under both, with a line for problems over it and quiet links under it.
+ * Plain neutral greys (the menus' tokens), one light button, green only for what is done.
+ * A first run opens on the hello, which arrives once with the window. After that nothing moves by itself:
+ * a page fades in when it changes, and a spinner turns while something is in flight.
+ */
+.ob {
+  /* The height of the space under the heading, as tall as the list of AIs needs: the panel's on every page and the mark's on the hello, so the button under it stands in one place throughout. */
+  --ob-stage: 316px;
+  --ob-bg: var(--sidebar-background);
+  --ob-panel: var(--content-background);
+  --ob-line: var(--menu-border);
+  --ob-line-strong: color-mix(in srgb, var(--menu-text) 22%, transparent);
+  --ob-fill: var(--hover-wash);
+  --ob-fill-strong: var(--menu-hover);
+  --ob-text: var(--menu-text);
+  --ob-text-2: color-mix(in srgb, var(--menu-text) 80%, var(--ob-bg));
+  --ob-muted: var(--menu-muted);
+  --ob-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--ob-bg);
+  color: var(--ob-text);
+}
+
+/* ── Title bar: drags the window, holds Skip and the window buttons ───────── */
+.ob-bar { display: flex; height: 40px; flex: 0 0 40px; align-items: center; justify-content: space-between; padding-left: 14px; }
+.ob-brand { display: flex; align-items: center; gap: 8px; color: var(--ob-muted); font-size: 12.5px; font-weight: 500; pointer-events: none; }
+.ob-brand img { width: 16px; height: 16px; object-fit: contain; }
+.ob-bar-end { display: flex; align-self: stretch; align-items: center; }
+.ob-skip { height: 28px; margin-right: 6px; border-radius: 6px; padding: 0 10px; color: var(--ob-muted); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-skip:last-child { margin-right: 12px; }
+.ob-skip:hover { background: var(--ob-fill-strong); color: var(--ob-text); }
+
+/* ── Layout ───────────────────────────────────────────────────────────────── */
+/* Hung from the top, a little above the middle, so the heading stands in the same place on every page. */
+.ob-main { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; overflow-y: auto; padding: clamp(12px, calc(50vh - 285px), 140px) 24px 32px; scrollbar-width: thin; }
+.ob-content { display: flex; width: 100%; max-width: 700px; flex-direction: column; align-items: center; }
+/* Keep the panel and button steady when the final page adds the connection status. */
+.ob-head { min-height: 54px; align-content: center; margin-bottom: 28px; text-align: center; }
+.ob-title { margin: 0; overflow: hidden; color: var(--text-primary); font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.02em; }
+/* Two boxes, so the first words can roll and the name can slide when the hello becomes setup. */
+.ob-title-lead, .ob-title-name { display: inline-block; }
+.ob-sub { margin-top: 6px; color: var(--ob-muted); font-size: 13.5px; line-height: 20px; }
+.ob-page { width: 100%; animation: ob-fade 220ms var(--ob-ease) both; }
+@keyframes ob-fade { from { opacity: 0.4; } }
+
+.ob-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin-bottom: 20px; border-radius: 8px; padding: 8px 14px; background: var(--fail-tint); color: var(--fail); font-size: 13px; line-height: 20px; }
+.ob-notice button { font-weight: 550; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.ob-columns { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 20px; align-items: start; }
+
+/* ── The hello: a first run's opening screen ──────────────────────────────── */
+/* The setup page before its steps are drawn: the mark stands where they will be, under setup's heading and over its button.
+   It arrives once: the mark is laid around its centre, then the words and the button settle. helloHandoff.ts plays setup in from it. */
+@property --ob-laid { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+.ob-hello { display: grid; height: var(--ob-stage); place-items: center; outline: none; }
+.ob-hello-mark { width: 168px; height: 168px; -webkit-mask: conic-gradient(from 180deg, #000 var(--ob-laid), transparent calc(var(--ob-laid) + 16deg)); mask: conic-gradient(from 180deg, #000 var(--ob-laid), transparent calc(var(--ob-laid) + 16deg)); animation: ob-lay 1200ms cubic-bezier(0.45, 0, 0.15, 1) 200ms both, ob-settle 1600ms var(--ob-ease) 200ms both; user-select: none; -webkit-user-drag: none; }
+@keyframes ob-lay { from { --ob-laid: -16deg; } }
+@keyframes ob-settle { from { transform: rotate(-18deg) scale(0.88); } }
+.ob.is-hello .ob-title, .ob.is-hello .ob-primary { animation: ob-rise 720ms var(--ob-ease) both; }
+.ob.is-hello .ob-title { animation-delay: 760ms; }
+.ob.is-hello .ob-primary { animation-delay: 1020ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .ob-continue-arrow { transition: transform 200ms var(--ob-ease); }
+  .ob-primary:is(:hover, :focus-visible) .ob-continue-arrow { transform: translateX(4px); }
+}
+@keyframes ob-rise { from { opacity: 0; transform: translateY(12px); filter: blur(8px); } }
+/* The mark is on the page, so the bar's copy of it waits until the mark lands there. */
+.ob.is-hello .ob-brand { visibility: hidden; }
+/* Copies of the hello's pieces on their way out, over the page (helloHandoff.ts). */
+.ob-ghosts { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+
+/* ── The steps ────────────────────────────────────────────────────────────── */
+.ob-steps ol { display: flex; flex-direction: column; gap: 2px; }
+.ob-step { display: flex; width: 100%; align-items: flex-start; gap: 12px; border-radius: 8px; padding: 10px 12px; text-align: left; cursor: pointer; transition: background-color 120ms ease-out; }
+.ob-step:hover { background: var(--ob-fill); }
+.ob-step.is-current { background: var(--ob-fill-strong); }
+.ob-step-mark { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; margin-top: 0; border-radius: 999px; background: color-mix(in srgb, var(--ob-text) 12%, var(--ob-bg)); color: var(--ob-muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; transition: background-color 200ms ease-out, color 200ms ease-out; }
+.ob-step.is-current .ob-step-mark { background: var(--composer-send-bg); color: var(--composer-send-fg); }
+.ob-step.is-done .ob-step-mark { background: var(--pass); color: var(--on-accent); }
+.ob-step-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.ob-step-title { color: var(--ob-text-2); font-size: 13.5px; font-weight: 550; line-height: 20px; }
+.ob-step.is-current .ob-step-title { color: var(--ob-text); }
+.ob-step-hint { overflow: hidden; color: var(--ob-muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── The panel ────────────────────────────────────────────────────────────── */
+.ob-panel { min-height: var(--ob-stage); border: 1px solid var(--ob-line); border-radius: 12px; padding: 16px; background: var(--ob-panel); box-shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.55); outline: none; }
+.ob-panel-body { display: flex; flex-direction: column; gap: 12px; animation: ob-fade 160ms ease-out both; }
+.ob-lead { margin: 0; color: var(--ob-muted); font-size: 13px; line-height: 19px; }
+.ob-text { margin: 0; color: var(--ob-text-2); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.ob-text.is-muted { color: var(--ob-muted); }
+.ob-text.is-attention { color: var(--warn); }
+.ob-waiting { display: flex; align-items: flex-start; gap: 9px; }
+.ob-waiting > svg { flex: 0 0 auto; margin-top: 3px; color: var(--ob-muted); }
+.ob-link { display: inline-flex; align-items: center; gap: 4px; color: var(--ob-text); text-decoration: underline; text-decoration-color: var(--ob-line-strong); text-underline-offset: 3px; white-space: nowrap; }
+.ob-link:hover { text-decoration-color: currentColor; }
+
+/* A choice of AI: a row like a native picker's. Its padding puts the text on the panel's edge. */
+.ob-choices { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+.ob-choices.is-scroll { max-height: 244px; overflow-y: auto; scrollbar-width: thin; }
+.ob-choice { display: flex; width: 100%; min-height: 50px; align-items: center; gap: 12px; border-radius: 8px; padding: 7px 8px; text-align: left; }
+button.ob-choice { cursor: pointer; transition: background-color 120ms ease-out; }
+button.ob-choice:hover:not(:disabled) { background: var(--ob-fill-strong); }
+button.ob-choice:disabled { opacity: 0.5; cursor: default; }
+.ob-choice-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.ob-choice-name { overflow: hidden; color: var(--ob-text); font-size: 13.5px; font-weight: 550; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-choice-detail { overflow: hidden; color: var(--ob-muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-choice-end { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: var(--ob-muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.ob-choice-end.is-ok, .ob-choice.is-connected .ob-choice-end { color: var(--pass); }
+.ob-choice-end.is-warn { color: var(--warn); }
+.ob-more { display: inline-flex; height: 28px; align-self: flex-start; align-items: center; gap: 4px; margin-left: -8px; border-radius: 6px; padding: 0 8px; color: var(--ob-muted); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-more:hover { background: var(--ob-fill-strong); color: var(--ob-text); }
+
+/* A choice opened: a way back, its name, and what it needs. */
+.ob-detail { display: flex; flex-direction: column; gap: 14px; }
+.ob-detail-head { display: flex; min-height: 28px; align-items: center; gap: 8px; margin: -4px -4px 0 -8px; padding-bottom: 10px; border-bottom: 1px solid var(--ob-line); }
+.ob-detail-head h2 { margin: 0; color: var(--ob-text); font-size: 14px; font-weight: 600; line-height: 20px; }
+.ob-detail-trailing { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+.ob-detail-body { display: flex; flex-direction: column; gap: 12px; }
+.ob-icon-button { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 6px; color: var(--ob-muted); cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-icon-button:hover:not(:disabled) { background: var(--ob-fill-strong); color: var(--ob-text); }
+.ob-icon-button:disabled { opacity: 0.4; cursor: default; }
+.ob-command { display: flex; align-items: center; gap: 8px; border: 1px solid var(--ob-line); border-radius: 8px; padding: 5px 6px 5px 11px; background: var(--ob-bg); }
+.ob-command-prompt { flex: 0 0 auto; color: var(--ob-muted); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; user-select: none; }
+.ob-command code { min-width: 0; flex: 1; padding: 3px 0; color: var(--ob-text); font-family: var(--font-mono); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; user-select: all; }
+.ob-command button { display: inline-flex; height: 26px; flex: 0 0 auto; align-items: center; gap: 5px; border: 1px solid var(--ob-line); border-radius: 6px; padding: 0 9px; background: var(--ob-panel); color: var(--ob-text-2); font-size: 11.5px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out; }
+.ob-command button:hover { background: var(--ob-fill-strong); border-color: var(--ob-line-strong); color: var(--ob-text); }
+.ob-callout { border: 1px solid var(--ob-line); border-radius: 8px; padding: 9px 12px; font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.ob-callout.is-warn { border-color: color-mix(in srgb, var(--warn) 34%, transparent); background: var(--warn-tint); color: var(--warn); }
+.ob-callout.is-fail { border-color: color-mix(in srgb, var(--fail) 34%, transparent); background: var(--fail-tint); color: var(--fail); }
+
+/* The Providers page's own key form, on the panel. */
+.ob-form .provider-dialog { padding: 0; }
+.ob-form .provider-form { gap: 12px; }
+.ob-form .provider-input { height: 38px; border-color: var(--ob-line); background: var(--ob-bg); font-size: 13px; }
+.ob-form .provider-input:hover:not(:disabled) { border-color: var(--ob-line-strong); }
+.ob-form .provider-input:focus { border-color: var(--composer-focus); background: var(--ob-bg); box-shadow: none; }
+.ob-form .provider-key-toggle { top: 5px; }
+.ob-form .provider-field-head label, .ob-form .provider-field-head > span:first-child { color: var(--ob-text-2); font-size: 12.5px; }
+
+/* Things to connect, as rows in one frame: the Studio page, CLI detail, and the last page. */
+.ob-rows { display: flex; flex-direction: column; border: 1px solid var(--ob-line); border-radius: 10px; background: color-mix(in srgb, var(--ob-bg) 35%, var(--ob-panel)); }
+.ob-row { display: flex; min-height: 56px; align-items: center; gap: 12px; padding: 10px 14px; }
+.ob-row + .ob-row { border-top: 1px solid var(--ob-line); }
+.ob-row-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; }
+.ob-row-tile { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; color: var(--ob-muted); }
+.ob-row.is-done .ob-row-tile { color: var(--pass); }
+.ob-row.is-attention .ob-row-tile { color: var(--warn); }
+.ob-row-icon img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+.ob-row-icon .provider-mark, .ob-row-icon .provider-mark img { width: 22px; height: 22px; flex-basis: 22px; }
+.ob-row-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.ob-row-title-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ob-row-title { overflow: hidden; color: var(--ob-text); font-size: 13.5px; font-weight: 550; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-version-tag { flex: 0 0 auto; border: 1px solid var(--ob-line); border-radius: 5px; padding: 0 5px; background: var(--ob-bg); color: var(--ob-muted); font-family: var(--font-mono); font-size: 11px; line-height: 17px; }
+.ob-row-detail { overflow: hidden; color: var(--ob-muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.ob-row.is-attention .ob-row-detail { color: var(--warn); }
+.ob-row-end { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--ob-muted); }
+.ob-row.is-done .ob-row-end { color: var(--pass); }
+.ob-row.is-attention .ob-row-end { color: var(--warn); }
+.ob-row-action { display: inline-flex; height: 26px; align-items: center; gap: 5px; border: 1px solid var(--ob-line-strong); border-radius: 6px; padding: 0 9px; background: var(--ob-panel); color: var(--ob-text); font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+.ob-row-action:hover:not(:disabled) { background: var(--ob-fill-strong); border-color: color-mix(in srgb, var(--ob-text) 30%, transparent); }
+.ob-row-action:disabled { opacity: 0.45; cursor: default; }
+
+.ob-example { border-radius: 10px; padding: 12px 14px; background: var(--ob-fill); }
+.ob-example span { color: var(--ob-muted); font-size: 12px; line-height: 18px; }
+.ob-example p { margin-top: 4px; color: var(--ob-text); font-size: 13.5px; line-height: 20px; }
+
+/* ── Under the panel: a line, the one button, quiet links ─────────────────── */
+.ob-footer { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
+.ob-note { min-height: 20px; max-width: 560px; margin-bottom: 10px; color: var(--ob-muted); font-size: 12.5px; line-height: 20px; text-align: center; overflow-wrap: anywhere; user-select: text; }
+.ob-note.is-warn { color: var(--warn); }
+.ob-note.is-fail { color: var(--fail); }
+.ob-primary { display: inline-flex; min-width: 240px; height: 38px; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 0 20px; background: var(--composer-send-bg); color: var(--composer-send-fg); font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--composer-send-bg) 86%, var(--ob-bg)); }
+.ob-primary:disabled { background: var(--ob-fill-strong); color: var(--ob-muted); cursor: default; }
+.ob-primary[aria-busy="true"] { color: var(--ob-text-2); }
+.ob-links { display: flex; min-height: 28px; align-items: center; justify-content: center; margin-top: 10px; }
+.ob-quiet { display: inline-flex; height: 28px; align-items: center; gap: 6px; border-radius: 6px; padding: 0 10px; color: var(--ob-muted); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-quiet:hover { background: var(--ob-fill-strong); color: var(--ob-text); }
+.ob-cloud { gap: 18px; }
+.ob-cloud-head h2 { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--ob-text); font-size: 14.5px; font-weight: 600; line-height: 20px; }
+.ob-cloud-head p { margin: 0; color: var(--ob-muted); font-size: 13px; line-height: 19px; }
+.ob-cloud-list { display: flex; flex-direction: column; gap: 11px; }
+.ob-cloud-list li { display: flex; align-items: center; gap: 10px; color: var(--ob-text-2); font-size: 13px; line-height: 19px; }
+.ob-cloud-list svg { flex: none; color: var(--ob-muted); }
+.ob-cloud-foot { margin: 0; border-top: 1px solid var(--ob-line); padding-top: 12px; color: var(--ob-muted); font-size: 12.5px; line-height: 18px; }
+.cloud-select { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 100%; padding: 6px 0; font-size: 12px; }
+.cloud-signin { margin-top: 8px; }
+.cloud-select select { max-width: 100%; padding: 5px 8px; background: var(--menu-bg); color: var(--menu-text); border: 1px solid var(--menu-border); border-radius: 6px; }
+.cloud-select button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cloud-select [role="alert"] { color: var(--warn); overflow-wrap: anywhere; }
+.cloud-disclosure { width: min(100%, 54ch); text-align: center; color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.composer-shelf .cloud-select { flex-direction: column; padding-inline: 12px; }
+.cloud-select :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.ob button:focus-visible, .ob a:focus-visible { outline: 2px solid var(--composer-focus); outline-offset: 2px; }
+.ob button.ob-choice:focus-visible, .ob button.ob-step:focus-visible { outline-offset: -2px; }
+.ob ::selection { background: var(--composer-selection); }
+
+/* ── Pre-setup preferences (PreferencesPage.tsx) ──────────────────────────── */
+.ob-prefs-panel { width: 100%; max-width: 520px; margin: 0 auto; }
+.ob-prefs { gap: 16px; }
+.ob-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ob-theme-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 1px solid var(--ob-line); border-radius: 10px; background: var(--ob-bg); text-align: left; cursor: pointer; transition: border-color 140ms ease-out; }
+.ob-theme-card:hover { border-color: var(--ob-line-strong); }
+.ob-theme-card[aria-checked="true"] { border-color: color-mix(in srgb, var(--ob-text) 56%, transparent); }
+.ob-theme-preview { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 6px; height: 96px; padding: 8px; background: var(--sidebar-background); border-bottom: 1px solid color-mix(in srgb, var(--border-strong) 35%, transparent); }
+.ob-theme-sidebar { display: flex; flex-direction: column; gap: 5px; padding: 3px 2px; }
+.ob-theme-dot { width: 8px; height: 8px; margin-bottom: 3px; border-radius: 3px; background: var(--accent); }
+.ob-theme-bar { display: block; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text-muted) 42%, transparent); }
+.ob-theme-bar.is-strong { background: color-mix(in srgb, var(--text-primary) 72%, transparent); }
+.ob-theme-bar.is-active { height: 11px; border-radius: 4px; background: var(--hover-wash); }
+.ob-theme-canvas { display: flex; flex-direction: column; justify-content: space-between; padding: 6px; border: 1px solid color-mix(in srgb, var(--border-strong) 30%, transparent); border-radius: 6px; background: var(--content-background); }
+.ob-theme-msg { display: flex; flex-direction: column; gap: 5px; }
+.ob-theme-composer { display: flex; align-items: center; justify-content: space-between; height: 20px; padding: 0 5px 0 7px; border: 1px solid color-mix(in srgb, var(--composer-border) 65%, transparent); border-radius: 6px; background: var(--composer-bg); }
+.ob-theme-send { width: 10px; height: 10px; border-radius: 999px; background: var(--composer-send-bg); }
+.ob-theme-foot { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; color: var(--ob-text); font-size: 13px; font-weight: 550; line-height: 18px; }
+.ob-theme-check { display: grid; width: 18px; height: 18px; place-items: center; border: 1px solid var(--ob-line-strong); border-radius: 999px; color: transparent; transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out; }
+.ob-theme-card[aria-checked="true"] .ob-theme-check { border-color: var(--composer-send-bg); background: var(--composer-send-bg); color: var(--composer-send-fg); }
+
+.ob-pref-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ob-line); padding-top: 12px; gap: 12px; }
+.ob-pref-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ob-pref-copy { display: flex; min-width: 0; flex-direction: column; }
+.ob-pref-label { color: var(--ob-text); font-size: 13px; font-weight: 550; line-height: 18px; }
+.ob-pref-hint { color: var(--ob-muted); font-size: 12px; line-height: 17px; }
+.ob-seg { display: inline-flex; flex: 0 0 auto; gap: 2px; border: 1px solid var(--ob-line); border-radius: 8px; padding: 2px; background: var(--ob-bg); }
+.ob-seg button { height: 26px; border-radius: 6px; padding: 0 10px; color: var(--ob-muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; }
+.ob-seg button:hover { color: var(--ob-text); }
+.ob-seg button[aria-checked="true"] { background: var(--ob-fill-strong); color: var(--ob-text); }
+
+/* The window can be as small as 900 by 600. */
+@media (max-height: 680px) {
+  .ob-head { margin-bottom: 20px; }
+  .ob-choices.is-scroll { max-height: 214px; }
+}
+@media (max-width: 760px) {
+  .ob-columns { grid-template-columns: 1fr; gap: 12px; }
+  .ob-steps ol { flex-direction: row; }
+  .ob-steps li { min-width: 0; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-page, .ob-panel-body, .ob-hello-mark, .ob.is-hello .ob-title, .ob.is-hello .ob-primary { animation: none; }
+}

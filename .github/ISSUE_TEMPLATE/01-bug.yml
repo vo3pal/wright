@@ -1,0 +1,36 @@
+name: Bug report
+description: Report unexpected behavior in Wright. For connection problems, use the Studio or provider form.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Remove personal data, credentials, and private game content. Report security concerns privately.
+  - type: input
+    id: version
+    attributes:
+      label: Wright version and Windows version
+      placeholder: "Example: 0.1.1, Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and model, if relevant
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a new chat or an empty Baseplate if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted error message or screenshot
+      description: Share only the relevant lines, not the full diagnostics bundle.

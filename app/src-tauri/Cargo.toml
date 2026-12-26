@@ -1,0 +1,64 @@
+[package]
+name = "wright"
+version = "0.1.1"
+description = "Wright — an AI agent companion for Roblox Studio"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.90"
+
+[build-dependencies]
+tauri-build = { version = "2.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.7", features = ["image-png"] }
+tauri-plugin-notification = "2.3"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+dunce = "1"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+sha2 = "0.10"
+# Dictation: the Moonshine speech model through ONNX Runtime. transcribe-rs 0.3.12 requires ort 2.0.0-rc.13.
+transcribe-rs = { version = "=0.3.12", features = ["onnx"] }
+ort = "=2.0.0-rc.13"
+url = "2"
+webbrowser = "1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.38"
+windows = "0.61"
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_JobObjects",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# Dictation in a development build: the speech crates and the checksum at full speed.
+# Without this a debug build transcribes several times slower than a release one.
+[profile.dev.package.transcribe-rs]
+opt-level = 3
+
+[profile.dev.package.ort]
+opt-level = 3
+
+[profile.dev.package.ndarray]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
+
+# Upstream pykeio/ort commits eed56816 & b5e36914 backported to ort-sys 2.0.0-rc.13 so Cargo 1.95+
+# (which nests build/<crate>/<fingerprint>/out and omits unused deps/examples dirs) builds cleanly
+# while transcribe-rs 0.3.12 still targets ort 2.0.0-rc.13. Remove once transcribe-rs supports rc.15+.
+[patch.crates-io]
+ort-sys = { path = "vendor/ort-sys" }
