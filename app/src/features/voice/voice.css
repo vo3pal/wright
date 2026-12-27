@@ -1,0 +1,71 @@
+/* Dictation (features/voice). The microphone sits between the context ring and Send. While it
+   listens, the recorder takes over the right of the toolbar. Everything else is a popover hung
+   from the microphone: dictation never adds a tray to the composer. */
+.voice-trigger {
+  position: relative;
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--composer-text-secondary);
+  transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard);
+}
+.voice-trigger:hover,
+.voice-trigger.is-open { background: var(--composer-control-hover); color: var(--composer-text); }
+.voice-trigger[aria-disabled="true"] { opacity: .45; cursor: default; }
+.voice-trigger[aria-disabled="true"]:hover { background: none; color: var(--composer-text-secondary); }
+/* The ring and the microphone are lone glyphs in 30px hit areas: pull them together so the
+   space the eye sees between model, ring, microphone and Send is even. */
+.composer-context-meter + .voice-trigger { margin-left: -8px; }
+/* The speech model's download, as a ring that fills round the glyph. */
+.voice-trigger-ring { position: absolute; inset: 1px; transform: rotate(-90deg); pointer-events: none; }
+.voice-trigger-ring circle { fill: none; stroke-width: 2; }
+.voice-trigger-ring-track { stroke: color-mix(in srgb, var(--composer-text-secondary) 26%, transparent); }
+.voice-trigger-ring-fill { stroke: var(--composer-text); stroke-linecap: round; transition: stroke-dashoffset 240ms linear; }
+.voice-trigger.is-downloading > .lucide { transform: scale(.82); }
+
+/* While dictation runs. */
+.composer-toolbar-end:has(> .voice-recorder) { flex: 1 1 auto; }
+.voice-recorder { display: flex; min-width: 0; max-width: 348px; flex: 1 1 auto; align-items: center; gap: 6px; animation: voice-recorder-in 180ms var(--ease-standard) both; }
+@keyframes voice-recorder-in { from { opacity: 0; transform: translateX(6px); } }
+.voice-cancel { display: inline-flex; width: 30px; height: 30px; flex: 0 0 30px; align-items: center; justify-content: center; border-radius: 50%; color: var(--composer-text-secondary); transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard); }
+.voice-cancel:hover { background: var(--composer-control-hover); color: var(--composer-text); }
+/* Older sound fades out on the left, where it scrolls away. */
+.voice-wave { width: 0; min-width: 32px; height: 24px; flex: 1 1 0; color: var(--composer-text); mask-image: linear-gradient(to right, transparent, #000 28px); transition: opacity 200ms var(--ease-standard); }
+.voice-recorder.is-starting .voice-wave { opacity: .5; }
+.voice-recorder.is-transcribing .voice-wave { opacity: .35; }
+.voice-time { min-width: 30px; flex: 0 0 auto; padding: 0 4px 0 2px; color: var(--composer-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 16px; text-align: right; }
+.voice-time.is-ending { color: var(--warn); }
+.voice-status { flex: 0 0 auto; padding: 0 4px 0 2px; font-size: 12px; line-height: 16px; white-space: nowrap; }
+@container composer (max-width: 399px) {
+  .voice-status { display: none; }
+}
+
+/* The popover: the speech model's download, or a problem. */
+.voice-popover { padding: 14px 14px 12px; border-radius: 12px; color: var(--composer-text); font: 400 13px/19px var(--font-ui); letter-spacing: 0; }
+.voice-popover :focus-visible { outline: 1px solid var(--composer-focus); outline-offset: 1px; }
+.voice-pop-title { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.voice-pop-title > svg { flex: 0 0 auto; margin-top: 2.5px; color: var(--composer-text-secondary); }
+.voice-pop-body { margin: 6px 0 0; color: var(--composer-text-secondary); overflow-wrap: anywhere; }
+.voice-pop-fact { margin: 8px 0 0; color: var(--composer-placeholder); font-size: 12.5px; line-height: 18px; }
+.voice-pop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 14px; }
+.voice-pop-button { display: inline-flex; height: 28px; align-items: center; border-radius: 8px; padding: 0 11px; font-size: 12.5px; font-weight: 500; line-height: 17px; white-space: nowrap; transition: color 140ms var(--ease-standard), background 140ms var(--ease-standard), opacity 140ms var(--ease-standard); }
+.voice-pop-button.is-primary { background: var(--composer-send-bg); color: var(--composer-send-fg); }
+.voice-pop-button.is-primary:hover { opacity: .88; }
+.voice-pop-button.is-quiet { color: var(--composer-text-secondary); }
+.voice-pop-button.is-quiet:hover { background: var(--composer-control-hover); color: var(--composer-text); }
+.voice-progress { height: 4px; margin-top: 12px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--composer-text) 12%, transparent); }
+.voice-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--composer-text); transition: width 200ms linear; }
+.voice-progress-label { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--composer-placeholder); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+
+@media (pointer: coarse) {
+  .voice-trigger, .voice-cancel { width: 44px; height: 44px; flex-basis: 44px; }
+  .voice-pop-button { height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-recorder { animation: none; }
+  .voice-trigger-ring-fill, .voice-progress > span { transition: none; }
+}

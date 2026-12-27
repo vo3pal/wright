@@ -1,0 +1,43 @@
+/* The chat pane's backdrop (AsciiField.tsx). It paints over the pane's own
+   background and under everything else in it, so the pane must isolate. */
+.ascii-backdrop {
+  --ascii-alpha-min: 0.26;
+  --ascii-alpha-max: 0.92;
+  --ascii-glow: 15%;
+  --ascii-tint: var(--accent);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: ascii-field-in 900ms var(--ease-standard) both;
+}
+[data-theme="latte"] .ascii-backdrop { --ascii-alpha-min: 0.2; --ascii-alpha-max: 0.82; --ascii-glow: 11%; }
+.ascii-backdrop[data-tint="pass"] { --ascii-tint: var(--pass); }
+.ascii-backdrop[data-tint="warn"] { --ascii-tint: var(--warn); }
+.ascii-backdrop[data-tint="fail"] { --ascii-tint: var(--fail); }
+/* A soft light under the glyphs. The script sizes it to the mound once a chat is docked. */
+.ascii-glow {
+  position: absolute;
+  bottom: 0;
+  left: var(--ascii-glow-left, 50%);
+  width: var(--ascii-glow-width, 124%);
+  height: var(--ascii-glow-height, 44%);
+  translate: -50% 0;
+  opacity: var(--ascii-glow-opacity, 1);
+  background-color: color-mix(in srgb, var(--ascii-tint) var(--ascii-glow), transparent);
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000, transparent 72%);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000, transparent 72%);
+  transition:
+    left 600ms var(--ease-standard),
+    width 600ms var(--ease-standard),
+    height 600ms var(--ease-standard),
+    opacity 500ms var(--ease-standard),
+    background-color 600ms var(--ease-standard);
+}
+.ascii-field { position: absolute; inset: 0; width: 100%; height: 100%; font-family: var(--font-mono); }
+@keyframes ascii-field-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ascii-backdrop { animation: none; }
+  .ascii-glow { transition: none; }
+}

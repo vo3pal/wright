@@ -1,0 +1,11 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Wright",
+    "shortDescription": "An AI agent for Roblox Studio",
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}

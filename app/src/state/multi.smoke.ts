@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import type { AgentEvent } from "@/protocol/agentEvents";
+import { applyAgentEvent, createTurn } from "./turnReducer";
+import { groupTranscriptItems, shouldAutoOpenInspectGroup, shouldAutoOpenMultiGroup } from "@/features/chat/presentation/activityModel";
+
+const turn = createTurn("multi-run", "Build a room", 1);
+const events: AgentEvent[] = [];
+function emit(payload: Record<string, unknown>) {
+  const event = { sessionId: "test", runId: "multi-run", sequence: events.length + 1, timestamp: events.length + 1, ...payload } as AgentEvent;
+  events.push(event);
+  applyAgentEvent(turn, event);
+}
+emit({ type: "tool_call_announced", turn: 1, attempt: 1, attemptId: "attempt", queueId: "queue", index: 0 });
+emit({ type: "tool_call_ready", turn: 1, attempt: 1, attemptId: "attempt", queueId: "queue", index: 0, toolCallId: "group", name: "multi" });
+emit({ type: "tool_start", turn: 1, toolCallId: "group", ordinal: 1, name: "multi", params: { label: "Build room", code: "[redacted]" } });
+emit({ type: "tool_start", turn: 1, parentToolCallId: "group", toolCallId: "create", ordinal: 1, name: "create_instance", params: { className: "Folder", parentPath: "Workspace", properties: { Name: "Room" } } });
+assert.equal(turn.toolCalls.group?.name, "multi", "child ordinal must not collide with parent");
+assert.equal(turn.toolCalls.create?.parentToolCallId, "group");
+assert.equal(turn.items.filter((item) => item.kind === "tool").length, 1, "children belong only inside the group");
+emit({ type: "tool_end", turn: 1, parentToolCallId: "group", toolCallId: "create", ordinal: 1, name: "create_instance", params: { className: "Folder", parentPath: "Workspace", properties: { Name: "Room" } }, ok: true, durationMs: 2, preview: "Created Room", result: { ok: true, display: "Created Room", data: { path: "Workspace.Room", className: "Folder" } } });
+emit({ type: "tool_start", turn: 1, parentToolCallId: "group", toolCallId: "script", ordinal: 2, name: "create_script", params: { name: "Setup", parentPath: "Workspace.Room", scriptType: "Script", source: "[redacted]" } });
+emit({ type: "script_before_source", turn: 1, toolCallId: "script", source: "" });
+emit({ type: "tool_end", turn: 1, parentToolCallId: "group", toolCallId: "script", ordinal: 2, name: "create_script", params: { name: "Setup", parentPath: "Workspace.Room", scriptType: "Script", source: "[redacted]" }, ok: true, durationMs: 2, preview: "Created Setup", result: { ok: true, display: "Created Setup", data: { path: "Workspace.Room.Setup", className: "Script", previousSource: "", afterSource: "print(1)", diagnostics: { issues: [] } } } });
+assert.equal(turn.cards.script?.afterSource, "print(1)", "normal confirmed script diffs survive grouping");
+assert.equal(turn.cards.script?.beforeSource, "");
+emit({ type: "tool_start", turn: 1, parentToolCallId: "group", toolCallId: "inspect", ordinal: 3, name: "get_children", params: { path: "Workspace.Room" } });
+emit({ type: "tool_end", turn: 1, parentToolCallId: "group", toolCallId: "inspect", ordinal: 3, name: "get_children", params: { path: "Workspace.Room" }, ok: true, durationMs: 1, preview: "Read", result: { ok: true, display: "Read", data: { path: "Workspace.Room", className: "Folder" } } });
+emit({ type: "tool_end", turn: 1, parentToolCallId: "group", toolCallId: "failed", ordinal: 4, name: "set_property", params: { path: "Workspace.Room", property: "Invalid", value: 1 }, ok: false, durationMs: 1, preview: "Invalid property", result: { ok: false, code: "invalid_tool_arguments", error: "Invalid property" } });
+emit({ type: "tool_end", turn: 1, toolCallId: "group", ordinal: 1, name: "multi", params: { label: "Build room" }, ok: false, durationMs: 10, preview: "Failed", result: { ok: false, error: "Invalid property. Earlier changes remain applied." } });
+assert.equal(turn.toolCalls.group?.status, "failed");
+assert.equal(turn.toolCalls.create?.status, "done");
+assert.equal(turn.toolCalls.failed?.status, "failed");
+assert.equal(turn.cards.create?.status, "done");
+assert.equal(groupTranscriptItems(turn).length, 1);
+
+const replay = createTurn("multi-run", "Build a room", 1);
+for (const event of events) applyAgentEvent(replay, event);
+assert.deepEqual(replay.toolCalls, turn.toolCalls, "persisted events reproduce nested results and failures");
+assert.deepEqual(replay.cards, turn.cards);
+assert.deepEqual(replay.items.map((item) => item.kind === "tool" ? item.toolCallId : item.kind), ["group"]);
+const rootCount = turn.items.length;
+emit({ type: "tool_end", turn: 1, parentToolCallId: "group", toolCallId: "inspect", ordinal: 3, name: "get_children", params: { path: "Workspace.Room" }, ok: true, durationMs: 1, preview: "Read", result: { ok: true, display: "Read", data: { path: "Workspace.Room", className: "Folder" } } });
+assert.equal(turn.items.length, rootCount, "repeated child outcomes cannot create root rows");
+assert.equal(Object.keys(turn.toolCalls).length, 5, "repeated child outcomes reuse their identity");
+emit({ type: "run_end", completed: false, reason: "stopped" });
+assert.equal(turn.toolCalls.create?.phase, "succeeded");
+assert.equal(turn.toolCalls.group?.phase, "failed");
+for (const ok of [false, true]) {
+  const deletion = createTurn("delete-run", "Delete the folder", 1);
+  const context = {sessionId: "test", runId: "delete-run", timestamp: 1, turn: 1, attempt: 1, attemptId: "delete-attempt", queueId: "delete-queue", index: 0, toolCallId: "delete", ordinal: 1, name: "delete_instance", params: {path: "/Workspace/2:MultiTest"}};
+  applyAgentEvent(deletion, {...context, sequence: 1, type: "tool_call_announced"} as AgentEvent);
+  applyAgentEvent(deletion, {...context, sequence: 2, type: "tool_call_ready"} as AgentEvent);
+  applyAgentEvent(deletion, {...context, sequence: 3, type: "tool_start"} as AgentEvent);
+  applyAgentEvent(deletion, {...context, sequence: 4, type: "tool_end", ok, durationMs: 1, preview: "Delete", result: ok ? {ok: true, display: "Deleted"} : {ok: false, error: "Instance not found"}} as AgentEvent);
+  assert.equal(Object.values(deletion.cards)[0]?.deleted, ok, "only a confirmed deletion may strike through an instance name");
+}
+console.log("Multi transcript: nested correlation, compact grouping, source diffs, partial failure, duplicate replay and stop state passed.");
+
+const compactTurn = createTurn("compact", "Build a map", 1);
+compactTurn.toolCalls.first = {...turn.toolCalls.group!, activityId: "first", toolCallId: "first", status: "done", phase: "succeeded"};
+compactTurn.items.push({id: "first", kind: "tool", toolCallId: "first"});
+assert.equal(shouldAutoOpenMultiGroup(compactTurn, groupTranscriptItems(compactTurn), 0), true, "completed multi stays open before the next activity");
+compactTurn.items.push({id: "thought", kind: "reasoning", attemptId: "attempt", text: "Checking the next step", streaming: true, startedAt: 1, effort: "medium"});
+let compactEntries = groupTranscriptItems(compactTurn);
+assert.equal(compactEntries.length, 1);
+assert.equal(compactEntries[0]?.kind, "work-group", "thinking belongs with multi");
+assert.equal(shouldAutoOpenInspectGroup(compactTurn, compactEntries, 0), true);
+compactTurn.toolCalls.second = {...compactTurn.toolCalls.first, activityId: "second", toolCallId: "second", phase: "running", status: "running"};
+compactTurn.items.push({id: "second", kind: "tool", toolCallId: "second"});
+compactTurn.toolCalls.read = {...turn.toolCalls.inspect!, activityId: "read", toolCallId: "read", parentToolCallId: undefined};
+compactTurn.items.push({id: "read", kind: "tool", toolCallId: "read"});
+compactTurn.items.push({id: "whitespace", kind: "prose", attemptId: "attempt", text: "\n", streaming: false});
+compactEntries = groupTranscriptItems(compactTurn);
+assert.equal(compactEntries.length, 1, "adjacent multi, thoughts and inspections share one group");
+assert.ok(compactEntries[0]?.kind !== "item");
+assert.deepEqual((compactEntries[0] as {items: Array<{id: string}>}).items.map(item => item.id), ["first", "thought", "second", "read"]);
+const hiddenThoughts = groupTranscriptItems(compactTurn, false);
+assert.ok(hiddenThoughts[0]?.kind !== "item");
+assert.ok((hiddenThoughts[0] as {items: Array<{kind: string}>}).items.every(item => item.kind !== "reasoning"));
+compactTurn.items.push({id: "next-text", kind: "prose", attemptId: "attempt", text: "The platforms are in place.", streaming: true});
+assert.equal(shouldAutoOpenInspectGroup(compactTurn, groupTranscriptItems(compactTurn), 0), false, "visible text closes the previous work group");
+compactTurn.toolCalls.third = {...compactTurn.toolCalls.second, activityId: "third", toolCallId: "third"};
+compactTurn.items.push({id: "third", kind: "tool", toolCallId: "third"});
+compactEntries = groupTranscriptItems(compactTurn);
+assert.equal(compactEntries.length, 3, "prose remains a boundary between work groups");
+assert.equal(shouldAutoOpenMultiGroup(compactTurn, compactEntries, 2), true);
+console.log("Multi grouping: completion holds open, adjacent thoughts and tools compact together, hidden reasoning and prose boundaries passed.");

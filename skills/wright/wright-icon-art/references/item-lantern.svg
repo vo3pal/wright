@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">
+  <title>Item study: enamel camp lantern</title>
+  <defs>
+    <g id="lamp" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M33 31V22C33 4 62 4 62 22V31" fill="none" stroke="#040435" stroke-width="10"/>
+      <path d="M33 28V22C33 4 62 4 62 22V28" fill="none" stroke="#6BB5D6" stroke-width="3.5"/>
+      <path d="M23 36L76 36L72 73L63 81L28 76Z" fill="#FFB41F" stroke="#040435" stroke-width="4.5"/>
+      <path d="M25 38L62 41L61 64L29 71Z" fill="#FFD41F"/>
+      <path d="M62 40L74 38L70 72L61 76Z" fill="#FF7B22"/>
+      <path d="M27 42L49 43L29 55Z" fill="#FFF1AE"/>
+      <path d="M37 67C34 59 41 56 44 49C44 54 47 55 47 58C50 56 51 54 51 53C59 65 51 71 44 71Z" fill="#FFFFD6"/>
+      <path d="M29 70L61 73L70 67L70 75L61 80L29 76Z" fill="#E76C24"/>
+      <path d="M61 40L59 73L64 74L67 39Z" fill="#105D76"/>
+      <path d="M17 31L30 22L61 21L77 30L79 37L63 43L19 37Z" fill="#28B8C6"/>
+      <path d="M20 31L32 24L58 23L50 31Z" fill="#8BEDDF"/>
+      <path d="M50 31L61 23L75 31L62 36Z" fill="#1B98AB"/>
+      <path d="M18 31L63 35L77 30L79 37L63 43L19 37Z" fill="#17758D"/>
+      <path d="M18 31L52 34L35 35L19 34Z" fill="#C4FFEE"/>
+      <path d="M17 31L30 22L61 21L77 30L79 37L63 43L19 37Z" fill="none" stroke="#040435" stroke-width="4.5"/>
+      <path d="M24 72L59 76L73 69L77 73L76 81L61 88L24 81L22 77Z" fill="#27B3BF"/>
+      <path d="M24 73L57 77L53 80L24 76Z" fill="#8BEDDF"/>
+      <path d="M60 79L76 72L75 80L61 87L24 81L23 77Z" fill="#17758D"/>
+      <path d="M24 72L59 76L73 69L77 73L76 81L61 88L24 81L22 77Z" fill="none" stroke="#040435" stroke-width="4.5"/>
+    </g>
+    <filter id="shadow"><feFlood flood-color="#040435"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  </defs>
+  <g transform="rotate(-7 48 48)">
+    <use href="#lamp" transform="translate(-3 5)" opacity=".18" filter="url(#shadow)"/>
+    <use href="#lamp"/>
+  </g>
+</svg>

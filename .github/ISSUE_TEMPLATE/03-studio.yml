@@ -1,0 +1,38 @@
+name: Studio connection issue
+description: Report plugin installation, place detection, or playtest connection problems.
+title: "[Studio] "
+body:
+  - type: markdown
+    attributes:
+      value: Save your work, update the plugin, and restart Studio with one Baseplate open. Do not upload a place file, credentials, or private screenshots.
+  - type: input
+    id: versions
+    attributes:
+      label: Wright, Studio plugin, and Windows versions
+      description: If the plugin is missing, say so.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: When does the connection fail?
+      options:
+        - Installing or updating the plugin
+        - Opening a place
+        - Starting or running a playtest
+        - Returning to edit mode
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: What did you try, and what happened?
+      description: Include the number of Studio windows, whether the place is published, and whether a new Baseplate works.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Plugin status or redacted diagnostic lines
+      description: Check Settings > Advanced. Remove usernames, paths, game IDs, and private information before sharing.

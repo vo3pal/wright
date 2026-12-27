@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Community support
+    url: https://discord.gg/s549gjG9F3
+    about: Ask for setup help or share what you're building in the Wright Discord.
+  - name: Report a security concern privately
+    url: https://github.com/vo3pal/wright/blob/main/SECURITY.md
+    about: Read the private reporting instructions instead of opening a public issue.

@@ -1,0 +1,8 @@
+# Vendored skills are hashed in VENDOR.json; keep their bytes stable on every platform.
+skills/** text eol=lf
+skills/**/*.png binary
+# Preserve the released LibMP checksum; its generated source is not a reviewable diff.
+plugin/vendor/LibMP.luau -text -diff linguist-vendored
+plugin/vendor/LibMPLicenses.txt text eol=lf
+# Keep vendored ort-sys files (especially dist.tsv) with LF line endings on Windows checkouts.
+app/src-tauri/vendor/ort-sys/** text eol=lf

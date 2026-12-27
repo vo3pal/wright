@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import {applyAgentEvent, createTurn} from "./turnReducer";
+import {useThreadsStore} from "./threadsStore";
+import {compactionLabel, groupTranscriptItems, hasExplanatoryActivity} from "../features/chat/presentation/activityModel";
+import type {AgentEvent, AgentEventPayload} from "../protocol/agentEvents";
+
+let sequence = 0;
+const event = (payload: AgentEventPayload): AgentEvent => ({sessionId: "compaction-fixture", runId: "run", sequence: ++sequence, timestamp: sequence, ...payload});
+const turn = createTurn("run", "Continue", 0);
+const attempt = {turn: 1, attempt: 1, attemptId: "attempt"};
+applyAgentEvent(turn, event({type: "assistant_delta", ...attempt, text: "Before compaction."}));
+const start = event({type: "context_compaction", phase: "start"});
+applyAgentEvent(turn, start);
+const row = turn.items[1]!;
+assert.equal(row.kind, "compaction");
+assert.equal(hasExplanatoryActivity(turn), true, "Compaction replaces the ambient Working row.");
+assert.equal(turn.items[0]?.kind === "prose" && turn.items[0].streaming, false);
+assert.equal(compactionLabel("running"), "Compacting context…");
+const end = event({type: "context_compaction", phase: "end", outcome: "completed", strategy: "summary", calls: 1});
+applyAgentEvent(turn, end);
+assert.equal(turn.items[1], row, "The existing activity settles in place.");
+assert.equal(row.kind === "compaction" && row.status, "completed");
+assert.equal(hasExplanatoryActivity(turn), false);
+assert.equal(compactionLabel("completed"), "Context automatically compacted");
+applyAgentEvent(turn, event({type: "assistant_delta", ...attempt, text: "After compaction."}));
+assert.deepEqual(groupTranscriptItems(turn).map((entry) => entry.kind === "item" ? entry.item.kind : entry.kind), ["prose", "compaction", "prose"]);
+for (const outcome of ["unchanged", "cancelled", "failed"] as const) {
+  applyAgentEvent(turn, event({type: "context_compaction", phase: "start"}));
+  applyAgentEvent(turn, event({type: "context_compaction", phase: "end", outcome}));
+  const latest = turn.items.at(-1);
+  assert.equal(latest?.kind === "compaction" && latest.status, outcome);
+  assert.notEqual(compactionLabel(outcome), compactionLabel("completed"));
+}
+applyAgentEvent(turn, event({type: "context_compaction", phase: "start"}));
+applyAgentEvent(turn, event({type: "run_end", completed: false, reason: "stopped"}));
+assert(!turn.items.some((item) => item.kind === "compaction" && item.status === "running"));
+assert.equal(turn.usage.compaction?.outcome, "cancelled");
+
+const store = useThreadsStore.getState();
+store.reset();
+const user = {kind: "user" as const, runId: "run", text: "Continue", timestamp: 0};
+store.applyHostEvent({type: "replay", threadId: "thread", events: [user, {kind: "agent", event: start}, {kind: "agent", event: start}, {kind: "agent", event: end}, {kind: "agent", event: end}]});
+let restored = useThreadsStore.getState().turnsByThread.thread![0]!;
+assert.equal(restored.items.length, 1, "Duplicate persisted events cannot duplicate compaction rows.");
+assert.equal(restored.usage.calls, 1, "Duplicate end events cannot double-count compaction usage.");
+store.applyHostEvent({type: "replay", threadId: "interrupted", events: [user, {kind: "agent", event: start}]});
+restored = useThreadsStore.getState().turnsByThread.interrupted![0]!;
+assert.equal(restored.status, "interrupted");
+assert.equal(restored.items[0]?.kind === "compaction" && restored.items[0].status, "cancelled");
+assert.equal(restored.usage.compaction?.phase, "end");
+store.reset();
+
+// /compact: the row says the user asked, and the turn keeps the command it was sent with through a replay.
+assert.equal(compactionLabel("completed", true), "Context compacted");
+assert.notEqual(compactionLabel("unchanged", true), compactionLabel("unchanged"));
+assert.equal(compactionLabel("failed", true), compactionLabel("failed"));
+const asked = {kind: "user" as const, text: "keep the shop work", timestamp: 0, runId: "run", command: "compact"};
+const continued = {kind: "user" as const, text: "", timestamp: 1, runId: "goal-run", origin: "goal" as const};
+store.applyHostEvent({type: "replay", threadId: "commands", events: [asked, {kind: "agent", event: start}, {kind: "agent", event: end}, continued]});
+const [manual, goalTurn] = useThreadsStore.getState().turnsByThread.commands!;
+assert.equal(manual!.command, "compact");
+assert.equal(manual!.userText, "keep the shop work");
+assert.equal(manual!.origin, undefined);
+assert.equal(goalTurn!.origin, "goal");
+assert.equal(goalTurn!.command, undefined);
+store.applyHostEvent({type: "user_message", threadId: "commands", runId: "live", text: "the shop door", command: "playtest", timestamp: 2});
+assert.equal(useThreadsStore.getState().turnsByThread.commands!.at(-1)!.command, "playtest", "A live message carries its command the same way a replayed one does.");
+assert.equal(createTurn("plain", "hello", 0).command, undefined);
+store.reset();
+console.log("Compaction activity ordering, outcomes, cancellation, duplicate replay and restart checks passed.");

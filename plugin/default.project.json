@@ -1,0 +1,8 @@
+{
+  "name": "Wright",
+  "tree": {
+    "$path": "src",
+    "LibMP": { "$path": "vendor/LibMP.luau" },
+    "LibMPLicenses": { "$path": "vendor/LibMPLicenses.txt" }
+  }
+}

@@ -1,0 +1,137 @@
+/* No background of its own: the pane's ASCII backdrop shows through. */
+.chat-welcome {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 40px 28px 56px;
+}
+.chat-welcome-content { display: flex; width: 100%; max-width: var(--chat-content-width); flex-direction: column; align-items: center; margin: auto; }
+
+/* ── Setup not finished ──────────────────────────────────────────────────────
+   Shown in a chat pane to someone who skipped the wizard: what is left, and
+   the way back in. Framed like the returning-user card below. */
+.setup-card {
+  width: 100%;
+  max-width: 440px;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 14px;
+  padding: clamp(16px, 4vw, 22px);
+  background: color-mix(in srgb, var(--surface-rest) 16%, transparent);
+  text-align: left;
+}
+.setup-card h1 { margin: 0; color: var(--text-primary); font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -.025em; }
+.setup-card .setup-checklist { margin: 16px 0 0; }
+.setup-card-actions { display: flex; margin-top: 18px; }
+
+/* ── The plugin's row ─────────────────────────────────────────────────────── */
+.studio-plugin-card { display: flex; min-height: 84px; align-items: center; gap: 13px; border: 1px solid var(--chat-hairline); border-radius: 10px; padding: 16px; background: var(--surface-rest); text-align: left; }
+.studio-plugin-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; color: var(--text-secondary); }
+.studio-plugin-card.is-installed .studio-plugin-icon { color: var(--pass); }
+.studio-plugin-copy { min-width: 0; flex: 1; }
+.studio-plugin-copy .studio-plugin-title { color: var(--text-primary); font-size: 14px; line-height: 21px; font-weight: 550; letter-spacing: -.012em; }
+.studio-plugin-copy p + p { margin-top: 3px; color: var(--text-secondary); font-size: 14px; line-height: 21px; font-weight: 400; }
+.studio-plugin-card.is-installed .studio-plugin-copy p + p { color: var(--pass); }
+.studio-connection-primary { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--text-primary); border-radius: 8px; padding: 8px 13px; background: var(--text-primary); color: var(--sidebar-background); font-size: 14px; line-height: 22px; font-weight: 500; transition: opacity 150ms var(--ease-standard), background 150ms var(--ease-standard); }
+.studio-connection-primary:hover:not(:disabled) { opacity: .9; }
+.studio-connection-primary:disabled { opacity: .5; }
+.studio-plugin-install { flex: 0 0 auto; }
+.studio-plugin-recheck { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 7px; color: var(--text-muted); }
+.studio-plugin-recheck:hover:not(:disabled) { background: var(--hover-wash); color: var(--text-primary); }
+.studio-plugin-recheck:disabled { opacity: .5; }
+.studio-connection-feedback { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--surface-rest); color: var(--text-secondary); font-size: 14px; line-height: 22px; overflow-wrap: anywhere; user-select: text; text-align: left; font-weight: 400; }
+.studio-connection-feedback > svg { flex: 0 0 16px; margin-top: 3px; }
+.studio-connection-feedback.needs-attention { color: var(--fail); background: var(--fail-tint); }
+.studio-plugin-notice { margin-top: 12px; color: var(--text-secondary); font-size: 14px; line-height: 22px; font-weight: 400; text-align: left; }
+
+/* The installed file, in Settings. */
+.plugin-file-details { display: grid; gap: 10px; }
+.plugin-file-details > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 22px; }
+.plugin-file-details dt { color: var(--text-muted); font-weight: 400; }
+.plugin-file-details dd { color: var(--text-secondary); user-select: text; overflow-wrap: anywhere; font-weight: 400; }
+.plugin-file-details code { font-size: 13px; overflow-wrap: anywhere; }
+
+/* ── Connection help (StudioHelp.tsx): the usual causes, one line each ────── */
+.studio-help-scroll { max-height: min(640px, calc(82dvh - 64px)); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 20px; }
+.studio-help { text-align: left; }
+.studio-help-list { display: grid; margin-top: 16px; }
+.studio-help-list:first-child { margin-top: 0; }
+.studio-help-list > div { border-top: 1px solid var(--chat-hairline); padding: 11px 0; }
+.studio-help-list:first-child > div:first-child { border-top: 0; padding-top: 0; }
+.studio-help-list > div:last-child { padding-bottom: 0; }
+.studio-help-list dt { color: var(--text-primary); font-size: 14px; line-height: 21px; font-weight: 550; }
+.studio-help-list dd { margin-top: 2px; color: var(--text-secondary); font-size: 14px; line-height: 21px; font-weight: 400; }
+.studio-help-list dd > button { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .chat-welcome { padding: 30px 20px; }
+  .studio-plugin-card { gap: 9px; padding: 15px; flex-wrap: wrap; }
+  .studio-plugin-install { margin-left: 41px; }
+  .plugin-file-details > div { grid-template-columns: 1fr; gap: 3px; }
+}
+@media (max-height: 650px) {
+  .chat-welcome { padding-block: 24px; }
+}
+
+/* ── Setup checklist ── */
+.setup-checklist { width: 100%; max-width: none; margin: 20px 0 12px; overflow: hidden; border: 1px solid var(--chat-hairline); border-radius: 10px; background: color-mix(in srgb, var(--surface-rest) 38%, transparent); text-align: left; }
+.setup-checklist ol { display: grid; }
+.setup-checklist li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; }
+.setup-checklist li + li { border-top: 1px solid var(--chat-hairline); }
+.setup-checklist-mark { display: inline-flex; width: 20px; height: 20px; flex: none; align-items: center; justify-content: center; border-radius: 999px; color: var(--text-muted); }
+.setup-checklist li.is-done .setup-checklist-mark { background: var(--pass-tint); color: var(--pass); }
+.setup-checklist-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.setup-checklist-label { color: var(--text-primary); font-size: 13px; font-weight: 500; line-height: 18px; }
+.setup-checklist-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; line-height: 16px; }
+.setup-checklist-action { display: inline-flex; height: 28px; flex: none; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--surface-hover); border-radius: 6px; color: var(--text-secondary); font-size: 12px; cursor: pointer; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.setup-checklist-action:hover:not(:disabled) { background: var(--hover-wash); color: var(--text-primary); }
+.setup-checklist-action:disabled { opacity: .45; cursor: default; }
+.setup-checklist-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-page .setup-checklist { max-width: none; }
+
+/* ── Returning user ──────────────────────────────────────────────────────────
+   Status pill, the game you were last in, one action, recent work. Left
+   aligned in a narrow column so it reads like a resume point, not a wizard. */
+.reconnect {
+  min-width: 0;
+  width: 100%;
+  max-width: 490px;
+  border: 1px solid var(--chat-hairline);
+  border-radius: 14px;
+  padding: clamp(16px, 4vw, 24px);
+  background: color-mix(in srgb, var(--surface-rest) 16%, transparent);
+  text-align: left;
+}
+
+.reconnect-status { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--text-muted); font-size: 13px; line-height: 20px; }
+.reconnect-status-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 999px; background: var(--text-muted); }
+.reconnect-status.is-waiting .reconnect-status-dot { background: var(--accent); }
+.reconnect-status.is-attention { color: var(--warn); }
+.reconnect-status.is-error { color: var(--fail); }
+.reconnect-status:not(.is-waiting) .reconnect-status-dot { background: currentColor; }
+
+.reconnect-title { margin: 0; overflow: hidden; color: var(--text-primary); font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -.03em; text-overflow: ellipsis; white-space: nowrap; }
+
+.reconnect-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 22px; }
+.reconnect-primary, .reconnect-secondary { display: inline-flex; height: 34px; align-items: center; gap: 7px; border-radius: 8px; padding: 0 13px; font-size: 13px; font-weight: 500; line-height: 20px; transition: opacity .14s, background-color .14s, color .14s; }
+.reconnect-primary { background: var(--text-primary); color: var(--sidebar-background); }
+.reconnect-primary:hover:not(:disabled) { opacity: .88; }
+.reconnect-primary:disabled { opacity: .5; }
+.reconnect-secondary { color: var(--text-secondary); }
+.reconnect-secondary:hover { background: var(--hover-wash); color: var(--text-primary); }
+.reconnect-primary:focus-visible, .reconnect-secondary:focus-visible, .reconnect-recent button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reconnect-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 12px; color: var(--text-muted); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; user-select: text; }
+.reconnect-note > svg { flex: 0 0 13px; margin-top: 2.5px; }
+.reconnect-note.is-error { color: var(--fail); }
+
+.reconnect-recent { margin-top: 24px; }
+.reconnect-recent h2 { padding: 0 0 6px; color: var(--text-muted); font-size: 12px; font-weight: 500; line-height: 18px; }
+.reconnect-recent ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0 -10px; }
+.reconnect-recent button { display: flex; width: 100%; height: 36px; align-items: center; gap: 10px; border-radius: 8px; padding: 0 10px; text-align: left; transition: background-color .12s; }
+.reconnect-recent button:hover { background: var(--hover-wash); }
+.reconnect-recent-title { min-width: 0; flex: 1; overflow: hidden; color: var(--text-secondary); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.reconnect-recent button:hover .reconnect-recent-title { color: var(--text-primary); }
+.reconnect-recent-meta { max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.reconnect-recent-age { flex: none; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reconnect-actions > .reconnect-secondary:first-child { margin-left: -13px; }

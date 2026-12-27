@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 96 96">
+  <title>Badge study: comet prize ribbon</title>
+  <defs>
+    <g id="prize" stroke-linejoin="round">
+      <path d="M29 52L48 61L36 87L30 79L19 81Z" fill="#F7375C" stroke="#040435" stroke-width="4.4"/>
+      <path d="M32 59L44 62L35 81L31 75L26 76Z" fill="#CB1D4C"/>
+      <path d="M48 59L66 52L76 78L66 76L59 85Z" fill="#F7375C" stroke="#040435" stroke-width="4.4"/>
+      <path d="M51 60L65 56L70 69L56 72Z" fill="#AB1345"/>
+      <path d="M33 12L57 9L76 23L81 43L70 63L47 72L24 64L15 46L18 26Z" fill="#FFC41D"/>
+      <path d="M18 27L34 13L57 10L52 17L35 20L23 32Z" fill="#FFF1A1"/>
+      <path d="M57 10L75 23L79 40L71 35L66 25Z" fill="#FFAA20"/>
+      <path d="M80 41L70 62L47 71L24 63L17 48L26 52L36 60L50 62L66 54Z" fill="#FF7B22"/>
+      <path d="M47 71L50 62L66 54L70 62Z" fill="#EB6528"/>
+      <path d="M33 12L57 9L76 23L81 43L70 63L47 72L24 64L15 46L18 26Z" fill="none" stroke="#040435" stroke-width="4.4"/>
+      <path d="M36 21L55 18L68 28L72 41L64 55L48 62L31 56L24 44L26 32Z" fill="#F7375C"/>
+      <path d="M26 32L36 21L55 18L68 28L56 24L39 27Z" fill="#BE164D"/>
+      <path d="M71 40L64 55L48 62L32 56L49 57L62 51Z" fill="#DB2352"/>
+      <path d="M29 49L36 39L41 39L46 28L51 33L61 29L59 38L64 43L55 46L52 54L47 47L42 49L44 43Z" fill="#AE1849" transform="translate(0 2)"/>
+      <path d="M29 49L36 39L41 39L46 28L51 33L61 29L59 38L64 43L55 46L52 54L47 47L42 49L44 43Z" fill="#FFD961"/>
+      <path d="M29 49L36 39L41 39L46 28L51 33L61 29L52 38L46 35L44 41Z" fill="#FFF6C2"/>
+    </g>
+    <filter id="shadow"><feFlood flood-color="#040435"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  </defs>
+  <use href="#prize" transform="translate(-3 5)" filter="url(#shadow)" opacity=".18"/>
+  <use href="#prize"/>
+</svg>
