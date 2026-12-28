@@ -10,6 +10,7 @@ local BatchContext = require(script.Parent.BatchContext)
 local PathResolver = require(script.Parent.PathResolver)
 
 local UITreeTools = {}
+local SLICE_SECONDS = 0.004
 
 export type Warning = { path: string, property: string, error: string }
 
@@ -72,7 +73,7 @@ local function buildTree(
 	keyName: string?,
 	warnings: { Warning },
 	context: any?,
-	counter: { n: number }
+	counter: { n: number, sliceStart: number }
 ): Instance
 	if context and context.isCancelled() then error("UI tree creation cancelled.") end
 	if typeof(node) ~= "table" then
@@ -108,6 +109,10 @@ local function buildTree(
 	inst.Parent = parent
 	counter.n += 1
 	if context then context.progress(counter.n, nil, "Created " .. inst.Name) end
+	if counter.n % 16 == 0 and (os.clock() - counter.sliceStart) >= SLICE_SECONDS then
+		task.wait()
+		counter.sliceStart = os.clock()
+	end
 
 	-- Recursively build children.
 	if node.children then
@@ -138,7 +143,7 @@ local function buildAndCount(
 	context: any?
 ): (Instance?, number, { Warning })
 	local warnings: { Warning } = {}
-	local created = buildTree(tree, parent, nil, warnings, context, { n = 0 })
+	local created = buildTree(tree, parent, nil, warnings, context, { n = 0, sliceStart = os.clock() })
 	return created, 1 + countDescendants(created), warnings
 end
 

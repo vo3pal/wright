@@ -29,7 +29,7 @@ Open a place in Studio and tell Wright what you want to change. It can read the 
 
 You'll need **Windows x64**, [Roblox Studio](https://create.roblox.com/docs/studio/setup), and a [model provider](#choose-a-provider).
 
-Download the latest Windows installer (`Wright_0.1.2_x64-setup.exe`) and its `SHA256SUMS.txt` from [GitHub Releases](https://github.com/vo3pal/wright/releases/latest), or [build Wright from source](#build-from-source).
+Download the latest Windows installer (`Wright_0.1.3_x64-setup.exe`) and its `SHA256SUMS.txt` from [GitHub Releases](https://github.com/vo3pal/wright/releases/latest), or [build Wright from source](#build-from-source).
 
 1. **Connect your AI.** Open Wright and choose a provider during setup or in **Settings > Providers**.
 2. **Connect Studio.** Choose **Install plugin** in Wright. Save your work, restart Studio, and open a new Baseplate. Check that Wright shows the right place.
@@ -45,7 +45,7 @@ Review the proposed changes, then check the screenshot for **Clicks: 3**. If the
 The installer includes the Studio plugin and Node runtime. You don't need Node, Rust, or Rojo to run the installed app. Before running setup, compare the hash with the one on the release page, substituting the downloaded filename:
 
 ```powershell
-Get-FileHash .\Wright_0.1.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Wright_0.1.3_x64-setup.exe -Algorithm SHA256
 ```
 
 The installer is unsigned, so SmartScreen may show **Windows protected your PC**. Only use **More info > Run anyway** if you trust the release and the hash matches. Otherwise cancel.

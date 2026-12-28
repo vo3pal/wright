@@ -13,7 +13,9 @@ local LuauTools = {}
 local MAX_OUTPUT_LINES = 200
 local MAX_OUTPUT_CHARS = 12000
 local SLICE_SECONDS = 0.004
-local DEFAULT_RUN_TIMEOUT = 25
+local DEFAULT_RUN_TIMEOUT = 55
+local PROGRESS_INTERVAL_SECONDS = 1.5
+local STALL_WARN_SECONDS = 1.5
 
 local function descendantCount(inst: Instance): number
 	if type((inst :: any).GetChildren) ~= "function" then
@@ -115,36 +117,60 @@ function LuauTools.run(code: any, context: any?, timeoutSeconds: number?): { suc
 	local runTimeout = math.max(0.05, tonumber(timeoutSeconds) or DEFAULT_RUN_TIMEOUT)
 	local done = false
 	local results: any = nil
+	local startedAt = os.clock()
 	local worker = task.spawn(function()
 		results = table.pack(pcall(fn, capture(""), capture("[warn] ")))
 		done = true
 	end)
+	local maxStall = os.clock() - startedAt
+	local yielded = not done
 	if not done then
-		local deadline = os.clock() + runTimeout
+		local deadline = startedAt + runTimeout
+		local lastProgressAt = startedAt
 		local cancelled = false
 		while not done do
 			if context and context.isCancelled and context.isCancelled() then
 				cancelled = true
 				break
 			end
-			if os.clock() >= deadline then
+			local now = os.clock()
+			if now >= deadline then
 				break
 			end
+			if context and context.progress and (now - lastProgressAt) >= PROGRESS_INTERVAL_SECONDS then
+				lastProgressAt = now
+				context.progress(math.floor(now - startedAt), math.ceil(runTimeout), "Running Luau…")
+			end
+			local waitStart = os.clock()
 			task.wait(0.05)
+			local gap = (os.clock() - waitStart) - 0.05
+			if gap > maxStall then
+				maxStall = gap
+			end
 		end
 		if not done then
 			pcall(task.cancel, worker)
 			Recording.finish(recording, false)
 			local reason = if cancelled
 				then "Luau snippet cancelled (all changes from this snippet were undone)."
-				else string.format("Luau snippet timed out after %.1fs while yielding (all changes from this snippet were undone).", runTimeout)
+				else string.format("Luau snippet timed out after %.1fs while yielding (all changes from this snippet were undone). Split very large builds across multiple smaller run_luau calls.", runTimeout)
 			return {
 				success = false,
 				code = if cancelled then "cancelled" else "timeout",
 				error = reason,
-				data = { output = output, truncated = true },
+				data = {
+					output = output,
+					truncated = true,
+					blockedSeconds = if maxStall >= STALL_WARN_SECONDS then math.floor(maxStall * 10 + 0.5) / 10 else nil,
+				},
 			}
 		end
+	end
+
+	-- Give Studio a fresh frame boundary before ChangeHistoryService serializes
+	-- a potentially large undo commit (e.g. terrain voxels).
+	if yielded or maxStall >= SLICE_SECONDS then
+		task.wait()
 	end
 
 	local ok = results[1]
@@ -152,11 +178,12 @@ function LuauTools.run(code: any, context: any?, timeoutSeconds: number?): { suc
 	if context and context.isCancelled and context.isCancelled() then
 		truncated = true
 	end
+	local blockedSeconds = if maxStall >= STALL_WARN_SECONDS then math.floor(maxStall * 10 + 0.5) / 10 else nil
 	if not ok then
 		return {
 			success = false,
 			error = "Luau error (all changes from this snippet were undone): " .. tostring(results[2]),
-			data = { output = output, truncated = truncated },
+			data = { output = output, truncated = truncated, blockedSeconds = blockedSeconds },
 		}
 	end
 	local returned = {}
@@ -165,7 +192,13 @@ function LuauTools.run(code: any, context: any?, timeoutSeconds: number?): { suc
 	end
 	return {
 		success = true,
-		data = { output = output, returned = returned, truncated = truncated, recordingId = tostring(recording) },
+		data = {
+			output = output,
+			returned = returned,
+			truncated = truncated,
+			recordingId = tostring(recording),
+			blockedSeconds = blockedSeconds,
+		},
 	}
 end
 

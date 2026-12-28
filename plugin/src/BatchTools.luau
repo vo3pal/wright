@@ -49,6 +49,7 @@ local OP_ENVELOPE_KEYS: { [string]: boolean } = {
 }
 
 local MAX_LINE_LEN = 200
+local SLICE_SECONDS = 0.004
 
 local function clip(s: string): string
 	if #s <= MAX_LINE_LEN then return s end
@@ -250,7 +251,12 @@ function BatchTools.executeBatch(calls: { any }, context: any?): any
 
 	local batchOk, batchErr = pcall(function()
 		BatchContext.run(function()
+			local sliceStart = os.clock()
 			for index, call in ipairs(sorted) do
+				if index > 1 and (os.clock() - sliceStart) >= SLICE_SECONDS then
+					task.wait()
+					sliceStart = os.clock()
+				end
 				if context and context.isCancelled() then
 					error("Batch cancelled before operation " .. tostring(index) .. ".")
 				end

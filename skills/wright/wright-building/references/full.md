@@ -104,6 +104,30 @@ return count
 
 Terrain: `workspace.Terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(512, 8, 512), Enum.Material.Grass)`. Terrain sizes are in studs and snap to a 4 stud grid.
 
+For procedural or multi-chunk terrain (`WriteVoxels` / `Fill*` loops), never run the whole volume synchronously: Roblox Studio flags any plugin script that blocks the main thread for ~10 s as "not responding", and `ChangeHistoryService` serializes terrain undo snapshots per `run_luau` call. Work in modest chunks (64×64×64 to 128×128×128 voxels), yield cooperatively with `task.wait()` after each chunk (and inside heavy voxel loops whenever `os.clock() - lastYield >= 0.016`), put those yields inside any generator `ModuleScript` you require, and split huge worlds across multiple `run_luau` calls (e.g. one layer or sector per call):
+
+```lua
+local Terrain = workspace.Terrain
+local lastYield = os.clock()
+local function yieldIfSlow()
+	if os.clock() - lastYield >= 0.016 then
+		task.wait()
+		lastYield = os.clock()
+	end
+end
+
+for cx = -2, 1 do
+	for cz = -2, 1 do
+		local minP = Vector3.new(cx * 256, -64, cz * 256)
+		local region = Region3.new(minP, minP + Vector3.new(256, 128, 256)):ExpandToGrid(4)
+		-- Fill materials/occupancy tables here, calling yieldIfSlow() in outer X/Z loops
+		Terrain:WriteVoxels(region, 4, materials, occupancy)
+		task.wait()
+		lastYield = os.clock()
+	end
+end
+```
+
 Keep a single run under a few thousand parts, and prefer fewer, larger parts: one 100 stud floor instead of 400 tiles.
 
 ## 6. Signs, lights and detail

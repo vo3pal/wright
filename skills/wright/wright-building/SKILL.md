@@ -16,7 +16,7 @@ Work in this order:
 1. **Look at what is there.** `get_tree` on `Workspace` (depth 2), and `get_properties` with `["__transform","Size"]` on anything you will build against. Find the spawn and the ground height.
 2. **Decide size and position in studs before creating anything**, using the scale table. State the footprint.
 3. **Create a container first** (a `Model` or `Folder` with a clear name), then the parts inside it.
-4. **Build in bulk:** `multi` for tens of parts, `run_luau` for hundreds or for maths-driven layouts.
+4. **Build in bulk:** `multi` for tens of parts, `run_luau` for hundreds, terrain or maths layouts; in heavy loops (and modules), chunk and `task.wait()` every ~16 ms.
 5. **Look and measure:** `screenshot` with `lookAt` set to the container; it also reports z-fighting in it. `find_z_fighting` lists every pair with the move that fixes it: apply them and check again until it lists nothing. Fix what looks wrong, look once more.
 
 A prop that parts cannot make convincingly (a creature, a vehicle, a detailed chest) comes from the Creator Store or, when `generate_mesh` is among your tools, from Roblox's generator: load `wright-assets`.

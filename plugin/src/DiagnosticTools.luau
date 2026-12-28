@@ -115,12 +115,45 @@ local function scanHeuristics(
 	-- Pre-split into lines once so DataStore window checks don't re-split per hit.
 	local sourceLines: { string } = string.split(source, "\n")
 	local totalLines = #sourceLines
+	local terrainLine: number? = nil
+	local hasLoop = false
+	local hasYield = false
 
 	for lineNum, line in ipairs(sourceLines) do
 		if lineNum % 200 == 0 then if context and context.isCancelled() then error("Diagnostics cancelled.") end; task.wait() end
 		-- Skip comment lines
 		if line:match("^%s*%-%-") then
 			continue
+		end
+		local codeLine = string.gsub(line, "%-%-.*$", "")
+		if not terrainLine and (
+			codeLine:find(":WriteVoxels%s*%(")
+			or codeLine:find(":WriteVoxelChannels%s*%(")
+			or codeLine:find(":ReadVoxels%s*%(")
+			or codeLine:find(":ReadVoxelChannels%s*%(")
+			or codeLine:find(":PasteRegion%s*%(")
+			or codeLine:find(":FillRegion%s*%(")
+			or codeLine:find(":FillBlock%s*%(")
+			or codeLine:find(":FillBall%s*%(")
+			or codeLine:find(":FillCylinder%s*%(")
+			or codeLine:find(":FillWedge%s*%(")
+		) then
+			terrainLine = lineNum
+		end
+		if not hasLoop and (
+			codeLine:find("%f[%w]for%f[%W]")
+			or codeLine:find("%f[%w]while%f[%W]")
+			or codeLine:find("%f[%w]repeat%f[%W]")
+		) then
+			hasLoop = true
+		end
+		if not hasYield and (
+			codeLine:find("task%.wait%s*%(")
+			or codeLine:find("%f[%w]wait%s*%(")
+			or codeLine:find(":Wait%s*%(")
+			or codeLine:find("coroutine%.yield%s*%(")
+		) then
+			hasYield = true
 		end
 
 		for _, rule in ipairs(HEURISTIC_RULES) do
@@ -175,6 +208,14 @@ local function scanHeuristics(
 				end
 			end
 		end
+	end
+
+	if terrainLine and hasLoop and not hasYield and #issues < maxIssues then
+		table.insert(issues, {
+			kind = "Warning",
+			line = terrainLine,
+			message = "Terrain voxel operations inside loops without task.wait() can freeze Studio or trigger 'plugin is not responding' when run in edit mode — yield periodically (e.g. task.wait() per chunk or every ~16 ms).",
+		})
 	end
 
 	return issues

@@ -42,29 +42,29 @@ function readDemoUpdateParam(): "available" | "downloading" | "ready" | null {
 
 function demoInitialState(): Partial<UpdateSnapshot> {
   const mode = readDemoUpdateParam();
-  if (!mode) return { currentVersion: "0.1.2" };
+  if (!mode) return { currentVersion: "0.1.3" };
   if (mode === "available") {
     return {
-      currentVersion: "0.1.2",
+      currentVersion: "0.1.3",
       status: "available",
-      availableVersion: "0.1.3",
+      availableVersion: "0.1.4",
       percent: null,
       lastCheckedAt: Date.now(),
     };
   }
   if (mode === "downloading") {
     return {
-      currentVersion: "0.1.2",
+      currentVersion: "0.1.3",
       status: "downloading",
-      availableVersion: "0.1.3",
+      availableVersion: "0.1.4",
       percent: 48,
       lastCheckedAt: Date.now(),
     };
   }
   return {
-    currentVersion: "0.1.2",
+    currentVersion: "0.1.3",
     status: "ready",
-    availableVersion: "0.1.3",
+    availableVersion: "0.1.4",
     percent: 100,
     lastCheckedAt: Date.now(),
   };
@@ -154,7 +154,7 @@ export const useUpdaterStore = create<UpdaterStoreState>()((set, get) => ({
         if (mode) {
           set({
             status: mode === "ready" ? "ready" : "available",
-            availableVersion: "0.1.3",
+            availableVersion: "0.1.4",
             percent: mode === "ready" ? 100 : null,
             lastCheckedAt: Date.now(),
           });
@@ -254,7 +254,7 @@ export const useUpdaterStore = create<UpdaterStoreState>()((set, get) => ({
 
     if (!isTauriRuntime()) {
       await new Promise((r) => window.setTimeout(r, 700));
-      set({ status: "idle", availableVersion: null, percent: null, currentVersion: "0.1.3" });
+      set({ status: "idle", availableVersion: null, percent: null, currentVersion: "0.1.4" });
       return;
     }
 

@@ -7,6 +7,7 @@ import { StudioBridge } from "../../bridge/studioBridge.js";
 import { buildProjectMap } from "../../host/projectMap.js";
 import { parseHostCommand } from "../../host/protocol.js";
 import { createRobloxTools } from "./index.js";
+import { findUnyieldedTerrainLoop } from "./luau-tools.js";
 import { checkLuau, findLuauLsp, parseAnalyzeOutput } from "./luauCheck.js";
 
 const bridge = new StudioBridge({ port: 4030, commandTimeoutMs: 5_000 });
@@ -47,6 +48,16 @@ const ran = await run("run_luau", { code: "return 1", label: "Probe" });
 assert.ok(ran.ok && /Ran Probe/.test(ran.display));
 const failed = await run("run_luau", { code: 'error("boom")' });
 assert.ok(!failed.ok && /boom/.test(failed.error));
+
+// Un-yielded terrain voxel loops are rejected before they can freeze Studio.
+assert.ok(findUnyieldedTerrainLoop("for i = 1, 25 do workspace.Terrain:WriteVoxels(r, 4, m, o) end"), "unyielded WriteVoxels loop is caught");
+assert.ok(findUnyieldedTerrainLoop("for i = 1, 25 do workspace.Terrain:FillBlock(cf, sz, mat) -- task.wait()\nend"), "commented task.wait does not satisfy yield check");
+assert.equal(findUnyieldedTerrainLoop("for i = 1, 25 do workspace.Terrain:WriteVoxels(r, 4, m, o); task.wait() end"), null, "yielding WriteVoxels loop is allowed");
+assert.equal(findUnyieldedTerrainLoop("workspace.Terrain:FillBlock(CFrame.new(), Vector3.new(64, 4, 64), Enum.Material.Grass)"), null, "single Terrain fill outside a loop is allowed");
+assert.equal(findUnyieldedTerrainLoop('for i = 1, 5 do print("Terrain:WriteVoxels()") end'), null, "string literals do not trigger false positives");
+const blockedTerrain = await run("run_luau", { code: "for cx = 0, 4 do workspace.Terrain:WriteVoxels(r, 4, m, o) end" });
+assert.ok(!blockedTerrain.ok && blockedTerrain.code === "unyielded_terrain_loop" && /task\.wait/.test(blockedTerrain.error),
+  "run_luau rejects un-yielded edit-mode terrain loops before dispatching to Studio");
 
 // luau-lsp output parsing, and a real run when it is installed here.
 assert.deepEqual(parseAnalyzeOutput("x.luau(3,5): SyntaxError: Expected 'end'\nx.luau(1,1): UnknownGlobal: Unknown global 'game'"),

@@ -1325,7 +1325,7 @@ class DemoHostImpl implements DemoHost {
           logFile: "%APPDATA%/wright/logs/host.log",
           hostPid: 0,
           host: {
-            appVersion: "0.1.2",
+            appVersion: "0.1.3",
             hostProtocolVersion: HOST_PROTOCOL_VERSION,
             studioProtocolVersion: 6,
             minimumPluginVersion: "1.0.0",
@@ -1340,7 +1340,7 @@ class DemoHostImpl implements DemoHost {
           ...(typeof command.logTailBytes === "number" ? {
             logTail: [
               "2026-12-23T08:00:00.000Z [host] started pid=5120 node=v22.14.0",
-              "2026-12-23T08:00:00.100Z [host] versions wright=0.1.2 host-protocol=29 studio-protocol=7 min-plugin=1.0.0 node=v22.14.0 win32/x64 data=%APPDATA%/wright",
+              "2026-12-23T08:00:00.100Z [host] versions wright=0.1.3 host-protocol=29 studio-protocol=7 min-plugin=1.0.0 node=v22.14.0 win32/x64 data=%APPDATA%/wright",
               "2026-12-23T08:00:01.000Z [bridge] connected: Wright Demo Place (edit, plugin 1.0.0)",
               "2026-12-19T08:04:00.000Z [run] start thread=demo-thread run=demo-run model=gemini-4-neon access=auto",
               "2026-12-19T08:04:32.000Z [run] end thread=demo-thread run=demo-run reason=completed ms=32000 tools=4 iterations=3",

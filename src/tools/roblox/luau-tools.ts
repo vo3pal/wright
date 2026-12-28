@@ -4,6 +4,81 @@ import type { UIState } from "../../agent/uiState.js";
 import { commandMetadata, toToolResult, type EditGuard } from "./helpers.js";
 import { checkLuau } from "./luauCheck.js";
 
+const TERRAIN_VOXEL_CALL =
+  /:\s*(WriteVoxels|WriteVoxelChannels|ReadVoxels|ReadVoxelChannels|PasteRegion|FillRegion|FillBlock|FillBall|FillCylinder|FillWedge)\s*\(/;
+const LUAU_LOOP = /\b(?:for|while|repeat)\b/;
+const LUAU_YIELD = /\btask\.wait\s*\(|\bwait\s*\(|:\s*Wait\s*\(|\bcoroutine\.yield\s*\(/;
+
+/** Strip Luau comments and quoted/long-bracket strings so static heuristics ignore literal text. */
+function stripLuauStringsAndComments(source: string): string {
+  let out = "";
+  let i = 0;
+  const n = source.length;
+  const matchLongBracket = (pos: number): number => {
+    if (source[pos] !== "[") return -1;
+    let j = pos + 1;
+    while (j < n && source[j] === "=") j++;
+    return source[j] === "[" ? j - pos - 1 : -1;
+  };
+  const skipLongBracket = (pos: number, eqs: number): number => {
+    const close = `]${"=".repeat(eqs)}]`;
+    const end = source.indexOf(close, pos + eqs + 2);
+    return end === -1 ? n : end + close.length;
+  };
+  while (i < n) {
+    if (source[i] === "-" && source[i + 1] === "-") {
+      const eqs = matchLongBracket(i + 2);
+      if (eqs >= 0) {
+        i = skipLongBracket(i + 2, eqs);
+      } else {
+        const nl = source.indexOf("\n", i + 2);
+        i = nl === -1 ? n : nl;
+      }
+      out += " ";
+      continue;
+    }
+    const eqs = matchLongBracket(i);
+    if (eqs >= 0) {
+      i = skipLongBracket(i, eqs);
+      out += " ";
+      continue;
+    }
+    const ch = source[i];
+    if (ch === '"' || ch === "'") {
+      i++;
+      while (i < n && source[i] !== ch && source[i] !== "\n") {
+        if (source[i] === "\\") i++;
+        i++;
+      }
+      if (i < n && source[i] === ch) i++;
+      out += " ";
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * Catch edit-mode snippets that loop over heavy Terrain voxel/fill APIs without
+ * yielding cooperatively. Running those synchronously inside the plugin blocks
+ * Studio's main thread, triggering "user_Wright.rbxmx is not responding" and
+ * dropping the WebSocket heartbeat.
+ */
+export function findUnyieldedTerrainLoop(code: string): string | null {
+  const stripped = stripLuauStringsAndComments(code);
+  const terrainMatch = TERRAIN_VOXEL_CALL.exec(stripped);
+  if (!terrainMatch) return null;
+  if (!LUAU_LOOP.test(stripped)) return null;
+  if (LUAU_YIELD.test(stripped)) return null;
+  return (
+    `This edit-mode snippet loops over Terrain:${terrainMatch[1]}() without yielding, which can freeze Roblox Studio and trigger "plugin is not responding". ` +
+    "Process terrain in modest chunks (e.g. 64×64×64 to 128×128×128 voxels) and yield cooperatively inside the loop with `task.wait()` " +
+    "(after every chunk or whenever `os.clock() - lastYield >= 0.016`), then retry."
+  );
+}
+
 /**
  * run_luau, insert_asset and get_selection.
  * run_luau is powerful, so the host can withhold it (WRIGHT_RUN_LUAU=0 today;
@@ -27,8 +102,12 @@ export function createLuauTools(
       "Run a Luau snippet in the Studio edit DataModel with plugin permissions, as one undo step. " +
       "Use it for large or detailed UI, bulk builds (many parts, terrain), tags/attributes across many instances, and ad-hoc queries " +
       "that would otherwise take many tool calls. print/warn output and returned values come back. " +
-      "If the snippet errors, every change it made is undone. Do not write long-running loops; it must finish within 60 seconds. " +
-      "To let game time pass, call wait instead of putting task.wait in the snippet. " +
+      "If the snippet errors, every change it made is undone. It must finish within 55 seconds; split huge worlds across multiple run_luau calls. " +
+      "In edit mode, any heavy loop (terrain generation with WriteVoxels/Fill*, procedural geometry, bulk part builds, or calling a generator ModuleScript in a loop) " +
+      "MUST work in modest chunks (at most ~64^3–128^3 voxels per WriteVoxels call) and yield cooperatively with task.wait() at least every ~16 ms " +
+      "(e.g. after each chunk or `if os.clock() - lastYield >= 0.016 then task.wait(); lastYield = os.clock() end`, including inside required ModuleScripts), " +
+      "or Studio will freeze, show 'plugin is not responding', and drop the connection. " +
+      "During a playtest, use the wait tool instead of sleeping with task.wait(n) to let game time pass. " +
       "For editing scripts, use the script tools instead so changes are verified and diffed. " +
       "During a playtest, set target to \"server\" or \"client\" to run the snippet inside the running game instead: " +
       "it sees the game's live state, including the same module tables its scripts required, so you can read a player's stats, " +
@@ -63,18 +142,27 @@ export function createLuauTools(
       if (syntax.length) {
         return { ok: false, code: "luau_syntax", error: `The snippet has syntax errors; nothing ran.\n${syntax.map((issue) => `Line ${issue.line}: ${issue.message}`).join("\n")}` };
       }
+      if (target === "edit") {
+        const terrainLoopWarning = findUnyieldedTerrainLoop(code);
+        if (terrainLoopWarning) {
+          return { ok: false, code: "unyielded_terrain_loop", error: terrainLoopWarning };
+        }
+      }
       const r = target === "edit"
         ? await dispatch("run_luau", { code }, context, 60_000)
         : await dispatch("runtime_eval", { target, code }, context, 70_000);
-      const data = r.data as { output?: string[]; returned?: string[]; truncated?: boolean } | undefined;
+      const data = r.data as { output?: string[]; returned?: string[]; truncated?: boolean; blockedSeconds?: number } | undefined;
       const output = data?.output?.length ? `\nOutput:\n${data.output.join("\n")}` : "";
       const returned = data?.returned?.length ? `\nReturned: ${data.returned.join(", ")}` : "";
       const note = data?.truncated ? "\n(output truncated)" : "";
+      const stallWarning = target === "edit" && typeof data?.blockedSeconds === "number" && data.blockedSeconds > 0
+        ? `\nWarning: this snippet blocked Studio's main thread for ${data.blockedSeconds.toFixed(1)}s without yielding, risking Studio's "plugin is not responding" dialog. Add task.wait() yields (every chunk or ~16ms) inside heavy loops and required ModuleScripts before running larger batches.`
+        : "";
       if (!r.success) {
-        return { ok: false, code: r.code ?? "luau_error", error: `${r.error ?? "run_luau failed"}${output}`, data: r.data, operation: commandMetadata(r) };
+        return { ok: false, code: r.code ?? "luau_error", error: `${r.error ?? "run_luau failed"}${output}${stallWarning}`, data: r.data, operation: commandMetadata(r) };
       }
       const where = target === "edit" ? "" : ` on the playtest ${target}`;
-      return { ok: true, display: `Ran ${p.label ? String(p.label) : "Luau snippet"}${where}.${returned}${output}${note}`, data: target === "edit" ? r.data : { ...data, target }, operation: commandMetadata(r) };
+      return { ok: true, display: `Ran ${p.label ? String(p.label) : "Luau snippet"}${where}.${returned}${output}${note}${stallWarning}`, data: target === "edit" ? r.data : { ...data, target }, operation: commandMetadata(r) };
     },
   };
 

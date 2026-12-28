@@ -750,7 +750,7 @@ local COMMANDS: { [string]: (params: any, context: CommandContext?) -> CommandRe
 
 	-- ── Code execution and assets ────────────────────────────────────────────
 	run_luau = function(p, context)
-		return LuauTools.run(p.code, context)
+		return LuauTools.run(p.code, context, p.timeoutSeconds)
 	end,
 
 	insert_asset = function(p)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3 - 2026-12-27
+
+### Added
+
+- Edit-mode `run_luau` guard that catches unyielded Terrain voxel loops (`WriteVoxels`, `Fill*`, etc.) before they can freeze Roblox Studio or trigger "plugin is not responding".
+- Main-thread stall detection and progress reporting for `run_luau` snippets in Studio, warning when a snippet blocks Studio's main thread without yielding.
+- Script diagnostics warning for Terrain voxel operations inside loops without `task.wait()` yields, plus updated `wright-building` guidance for cooperative chunked terrain and bulk builds.
+
+### Fixed
+
+- Added cooperative frame slicing to Studio batch edits and UI tree creation so large multi-instance builds stay responsive without stalling Studio.
+
 ## 0.1.2 - 2026-12-26
 
 First public open-source release of Wright for Windows x64 and Roblox Studio.

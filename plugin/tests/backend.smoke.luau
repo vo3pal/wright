@@ -1013,9 +1013,59 @@ do
 		environment = env,
 	})()
 	local fast = luauTools.run("return 42", nil, 1)
-	assert(fast.success == true and fast.data.returned[1] == "42" and recordings[1] == "Commit", "normal snippets commit immediately")
+	assert(fast.success == true and fast.data.returned[1] == "42" and fast.data.blockedSeconds == nil and recordings[1] == "Commit", "normal snippets commit immediately without stall warning")
 	local hung = luauTools.run("while true do task.wait(0.05) end", nil, 0.15)
-	assert(hung.success == false and hung.code == "timeout" and recordings[2] == "Cancel", "a yielding snippet times out and cancels its undo recording")
+	assert(hung.success == false and hung.code == "timeout" and recordings[2] == "Cancel" and string.find(hung.error, "Split very large builds", 1, true), "a yielding snippet times out and cancels its undo recording")
+
+	-- Simulated main-thread stall reports blockedSeconds, and yielding runs emit progress heartbeats.
+	local fakeClock = 0
+	env.os = { clock = function() return fakeClock end }
+	env.loadstring = function(src)
+		return luau.load(src, { environment = { task = task, advance = function(dt) fakeClock += dt end } })
+	end
+	local stalledTools = luau.load(fs.readFile("plugin/src/LuauTools.luau"), {
+		debugName = "LuauTools",
+		environment = env,
+	})()
+	local progressTicks = 0
+	local stallRes = stalledTools.run("advance(3.2); return 'ok'", {
+		isCancelled = function() return false end,
+		progress = function() progressTicks += 1 end,
+	}, 5)
+	assert(stallRes.success == true and stallRes.data.blockedSeconds == 3.2, "sync main-thread stalls report blockedSeconds")
+	local yieldRes = stalledTools.run("for i = 1, 3 do advance(1.6); task.wait(0.01) end; return 'done'", {
+		isCancelled = function() return false end,
+		progress = function() progressTicks += 1 end,
+	}, 20)
+	assert(yieldRes.success == true and progressTicks >= 1, "long yielding snippets emit periodic progress heartbeats")
+end
+
+-- DiagnosticTools flags un-yielded Terrain voxel loops in ModuleScripts/Scripts without false positives.
+do
+	local fakeSources = {}
+	local diagEnv = table.clone(roblox)
+	diagEnv.loadstring = function(src) return luau.load(src) end
+	local diagTools = loadModule("DiagnosticTools", {
+		ReadTools = { readSource = function(inst) return fakeSources[inst] or "" end },
+		PathResolver = { toPath = function(inst) return inst.Name end, resolve = function() return nil end },
+		ScriptIndex = { list = function() return {} end },
+	}, { GetService = function() return nil end })
+	local badMod = roblox.Instance.new("ModuleScript")
+	badMod.Name = "TerrainGen"
+	fakeSources[badMod] = "local M = {}\nfunction M.build()\n\tfor i = 1, 10 do\n\t\tworkspace.Terrain:WriteVoxels(r, 4, m, o) -- task.wait()\n\tend\nend\nreturn M"
+	local badDiag = diagTools.scanOne(badMod)
+	local foundTerrainWarn = false
+	for _, issue in badDiag.issues do
+		if issue.kind == "Warning" and string.find(issue.message, "plugin is not responding", 1, true) then
+			foundTerrainWarn = true
+		end
+	end
+	assert(foundTerrainWarn, "un-yielded Terrain:WriteVoxels loop in a ModuleScript must trigger a Warning")
+	local goodMod = roblox.Instance.new("ModuleScript")
+	goodMod.Name = "SafeTerrainGen"
+	fakeSources[goodMod] = "local M = {}\nfunction M.build()\n\tfor i = 1, 10 do\n\t\tworkspace.Terrain:WriteVoxels(r, 4, m, o)\n\t\ttask.wait()\n\tend\nend\nreturn M"
+	local goodDiag = diagTools.scanOne(goodMod)
+	assert(#goodDiag.issues == 0, "yielding Terrain:WriteVoxels loop produces no warning")
 end
 
 for _, name in fs.readDir("plugin/src") do
